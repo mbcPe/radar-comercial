@@ -116,6 +116,54 @@ function empresaHtml(empresa: string | null, usados: Set<string>): string {
 const AZUL = '#0A3A6B';
 const ROJO = '#A62222';
 const GRIS = '#7C8899';
+const AMBAR = '#E58413';
+const ACENTO = '#1F6FEB';
+
+/** Resumen visual: cifras grandes y una barra con el estado de los contactos. Solo tablas, por Outlook. */
+function resumenHtml(semana: { dias: number | null }[], pasos: number, cumples: number): string {
+  const vencidos = semana.filter((x) => x.dias !== null && x.dias < 0).length;
+  const sinFecha = semana.filter((x) => x.dias === null).length;
+  const cifras: [number, string, string][] = [
+    [semana.length, semana.length === 1 ? 'persona por contactar' : 'personas por contactar', AZUL],
+    [pasos, pasos === 1 ? 'próximo paso pendiente' : 'próximos pasos pendientes', ACENTO],
+  ];
+  if (cumples) cifras.push([cumples, 'cumpleaños en 7 días', AMBAR]);
+  const estados = (
+    [
+      [vencidos, vencidos === 1 ? 'vencido' : 'vencidos', ROJO],
+      [sinFecha, 'sin fecha', AMBAR],
+      [semana.length - vencidos - sinFecha, 'a tiempo', ACENTO],
+    ] as [number, string, string][]
+  ).filter(([n]) => n > 0);
+
+  const tabla = (filas: string, margen: string) =>
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-top:${margen}">${filas}</table>`;
+  return (
+    tabla(
+      `<tr>${cifras
+        .map(
+          ([n, texto, color]) =>
+            `<td width="${Math.floor(100 / cifras.length)}%" valign="top" style="padding-right:12px"><div style="font-size:44px;line-height:48px;font-weight:700;color:${color}">${n}</div><div style="font-size:13px;color:#2B3440">${texto}</div></td>`
+        )
+        .join('')}</tr>`,
+      '16px'
+    ) +
+    (estados.length
+      ? tabla(
+          `<tr>${estados
+            .map(
+              ([n, , color]) =>
+                `<td width="${Math.max(2, Math.round((n / semana.length) * 100))}%" height="14" bgcolor="${color}" style="background:${color};height:14px;line-height:14px;font-size:1px">&nbsp;</td>`
+            )
+            .join('')}</tr>`,
+          '18px'
+        ) +
+        `<p style="margin:8px 0 0;font-size:13px;color:#2B3440">${estados
+          .map(([n, texto, color]) => `<span style="color:${color}">&#9632;</span>&nbsp;<b>${n}</b>&nbsp;${texto.replace(' ', '&nbsp;')}`)
+          .join(' &nbsp;&nbsp; ')}</p>`
+      : '')
+  );
+}
 
 function plazo(dias: number | null): { texto: string; color: string } {
   if (dias === null) return { texto: 'sin fecha válida · ponle una', color: ROJO };
@@ -161,7 +209,6 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
     if (semana.length === 0 && pasos.length === 0 && cumples.length === 0) continue;
 
     const usados = new Set<string>();
-    const vencidos = semana.filter((x) => x.dias === null || x.dias < 0).length;
     const asunto =
       `Tu semana en el Radar: ${semana.length} ${semana.length === 1 ? 'contacto' : 'contactos'}` +
       (pasos.length ? ` y ${pasos.length} ${pasos.length === 1 ? 'paso pendiente' : 'pasos pendientes'}` : '');
@@ -203,10 +250,7 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
         <tr><td style="padding:24px">
           <p style="margin:0;color:${GRIS};font-size:13px">Semana del ${esc(fechaTitulo)}</p>
           <h1 style="margin:6px 0 0;font-size:22px;color:${AZUL};font-weight:600">Hola, ${esc(m.nombre.split(' ')[0])}</h1>
-          <p style="margin:8px 0 0;color:#2B3440;font-size:14px">
-            ${semana.length ? `Esta semana te toca contactar a <b>${semana.length}</b> ${semana.length === 1 ? 'persona' : 'personas'}${vencidos ? `, ${vencidos} ya ${vencidos === 1 ? 'está vencida o sin fecha' : 'están vencidas o sin fecha'}` : ''}.` : 'No tienes contactos que vencen esta semana.'}
-            ${pasos.length ? ` Tienes <b>${pasos.length}</b> ${pasos.length === 1 ? 'próximo paso pendiente' : 'próximos pasos pendientes'}.` : ''}
-          </p>
+          ${resumenHtml(semana, pasos.length, cumples.length)}
           ${semana.length ? seccion(resto > 0 ? `Los ${visibles.length} contactos para empezar` : 'A quién contactar', visibles.map(filaContacto).join('')) : ''}
           ${resto > 0 ? `<p style="margin:10px 0 0;font-size:13px;color:${GRIS}">Y ${resto} más en <a href="${url}/" style="color:${AZUL}">tu semana</a>. Descarta ahí a quienes no quieras contactar.</p>` : ''}
           ${pasos.length ? seccion('Próximos pasos pendientes', pasos.map(filaPaso).join('')) : ''}
