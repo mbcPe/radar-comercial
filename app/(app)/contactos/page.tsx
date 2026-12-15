@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { useScope } from '@/lib/viewScope';
@@ -82,6 +82,8 @@ export default function ContactosPage() {
   const [filtroPais, setFiltroPais] = useState<string>('todos');
   const [filtroManager, setFiltroManager] = useState<string>('todos');
   const [filtroEstado, setFiltroEstado] = useState<string>('todos');
+  /** Muestra la tabla ordenada por empresa, con un título por cliente. */
+  const [agruparCliente, setAgruparCliente] = useState(false);
 
   // El semáforo del radar enlaza aquí con ?estado=rezagado|proximo|aldia|pausa
   useEffect(() => {
@@ -328,8 +330,18 @@ export default function ContactosPage() {
 
       {/* Tabla */}
       <div className="bg-white border border-ceramica-300 rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-ceramica-300 text-sm font-medium text-mbc">
-          Contactos comerciales <span className="text-arena font-normal">· {ordenados.length} resultados</span>
+        <div className="px-4 py-3 border-b border-ceramica-300 text-sm font-medium text-mbc flex items-center justify-between gap-3">
+          <span>
+            Contactos comerciales <span className="text-arena font-normal">· {ordenados.length} resultados</span>
+          </span>
+          <label className="flex items-center gap-2 text-xs font-normal text-tinta cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={agruparCliente}
+              onChange={(e) => setAgruparCliente(e.target.checked)}
+            />
+            Agrupar por cliente
+          </label>
         </div>
 
         {ordenados.length === 0 ? (
@@ -368,12 +380,34 @@ export default function ContactosPage() {
                 </tr>
               </thead>
               <tbody>
-                {ordenados.map(c => {
+                {(agruparCliente
+                  ? [...ordenados].sort((a, b) =>
+                      (a.empresa || '~').localeCompare(b.empresa || '~', 'es', { sensitivity: 'base' })
+                    )
+                  : ordenados
+                ).map((c, i, filas) => {
                   const cat = categoriaContacto(c);
                   const colors = ESTADOS[cat];
                   const mgr = managers[c.manager_id];
+                  const empresa = c.empresa || 'Sin empresa';
+                  const abreGrupo =
+                    agruparCliente && (i === 0 || (filas[i - 1].empresa || 'Sin empresa') !== empresa);
 
                   return (
+                    <Fragment key={c.id}>
+                    {abreGrupo && (
+                      <tr className="bg-[#EAF2FE]">
+                        <td colSpan={11} className="px-3 py-2 text-xs font-semibold text-mbc">
+                          {empresa}{' '}
+                          <span className="font-normal text-arena">
+                            {(() => {
+                              const n = filas.filter((x) => (x.empresa || 'Sin empresa') === empresa).length;
+                              return `· ${n} ${n === 1 ? 'contacto' : 'contactos'}`;
+                            })()}
+                          </span>
+                        </td>
+                      </tr>
+                    )}
                     <tr
                       key={c.id}
                       className="border-t border-gray-100 hover:bg-ceramica"
@@ -511,6 +545,7 @@ export default function ContactosPage() {
                         </div>
                       </td>
                     </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>

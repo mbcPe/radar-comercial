@@ -54,6 +54,42 @@ function tematicaDe(c: Contacto): Tematica {
   return TEMATICAS.mantener;
 }
 
+/** Última actividad registrada de un contacto (para sugerir de qué hablar). */
+export type UltimaActividad = {
+  fecha: string | null;
+  resultado: string | null;
+  proximos_pasos: string | null;
+  pasos_hecho: boolean | null;
+};
+
+const SECTORES: [RegExp, string][] = [
+  [/bbva|bcp|interbank|scotiabank|banbif|mibanco|santander|pichincha|banco|caja|cofide|bcrp|sbs|ligo/i, 'banca'],
+  [/visa|telered|yappy|plin|cce|nequi|amex|banred|mastercard/i, 'medios de pago'],
+  [/alpayana|minsur|antamina|komatsu|dumas|stracon|ameco|nexa|poderosa|minera|mining|gym/i, 'minería'],
+  [/seguro|insur/i, 'seguros'],
+  [/toyota|belcorp|danper|amcor|pacasmayo|apuesta/i, 'su industria'],
+];
+
+const recortar = (t: string, n = 90) => (t.length > n ? t.slice(0, n).trimEnd() + '…' : t);
+
+/** Qué conversación abrir con la persona, a partir de su historial y su empresa. */
+function temaSugerido(c: Contacto, ultima?: UltimaActividad): string {
+  if (ultima?.proximos_pasos && !ultima.pasos_hecho) {
+    return `Retoma lo pendiente: «${recortar(ultima.proximos_pasos)}»`;
+  }
+  const cumple = diasHastaCumple(c.cumple);
+  if (cumple !== null && cumple <= 7) {
+    return cumple === 0 ? 'Salúdala hoy por su cumpleaños' : `Su cumpleaños es en ${cumple} días: salúdala`;
+  }
+  if (c.oportunidad) return `Pregunta por el avance de «${recortar(c.oportunidad, 60)}»`;
+  if (ultima?.resultado && !/^Contacto registrado desde/i.test(ultima.resultado)) {
+    return `Sigue la última conversación: «${recortar(ultima.resultado)}»`;
+  }
+  const sector = SECTORES.find(([re]) => re.test(c.empresa || ''))?.[1];
+  if (sector) return `Comparte un caso de IA aplicado a ${sector} y propón 30 minutos para conversar`;
+  return `Comparte una novedad de IA útil para ${c.empresa || 'su empresa'} y pregunta por sus prioridades 2027`;
+}
+
 function textoPlazo(dias: number | null): string {
   if (dias === null) return 'sin fecha · ponle una';
   if (dias < 0) return `vencido hace ${Math.abs(dias)} d`;
@@ -76,8 +112,11 @@ export default function AgendaView({
   onRegistrarAccion,
   onPosponer,
   onDescartar,
+  ultimas = {},
 }: {
   contactos: Contacto[];
+  /** Última actividad por contacto_id, para el tema sugerido. */
+  ultimas?: Record<string, UltimaActividad>;
   managers: Record<string, Manager>;
   /** Registro rápido, sin detalle. */
   onMarcarContactado?: (c: Contacto, medio: string) => Promise<void>;
@@ -251,6 +290,9 @@ export default function AgendaView({
           <h2 className="display mt-2 text-[26px]">{c.nombre}</h2>
           <p className="mt-1 text-sm text-tinta/70">
             {c.cargo} · <span className="font-semibold text-mbc">{c.empresa}</span>
+          </p>
+          <p className="mx-auto mt-3 max-w-md rounded-lg bg-acento-100 px-3 py-2 text-sm text-tinta">
+            <span className="font-semibold text-mbc">💬 Tema sugerido:</span> {temaSugerido(c, ultimas[c.id])}
           </p>
 
           <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -558,6 +600,10 @@ export default function AgendaView({
                                 {c.oportunidad}
                               </div>
                             )}
+                            <div className="mt-1.5 text-xs text-tinta/80">
+                              <span className="font-semibold text-mbc">💬 Tema sugerido:</span>{' '}
+                              {temaSugerido(c, ultimas[c.id])}
+                            </div>
                           </div>
 
                           {!hecho && porDescartar === c.id && (

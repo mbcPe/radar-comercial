@@ -10,7 +10,7 @@ import { useScope } from '@/lib/viewScope';
 import ModalRegistrarAccion from '@/components/ModalRegistrarAccion';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
 import { hoyISO, sugerirProximo, sumarDias } from '@/lib/cartera';
-import AgendaView from '@/components/agenda/AgendaView';
+import AgendaView, { type UltimaActividad } from '@/components/agenda/AgendaView';
 import type { Contacto, Manager } from '@/components/dashboard/DashboardView';
 
 export default function AgendaPage() {
@@ -19,6 +19,7 @@ export default function AgendaPage() {
 
   const [managerId, setManagerId] = useState<string | null>(null);
   const [contactos, setContactos] = useState<Contacto[]>([]);
+  const [ultimas, setUltimas] = useState<Record<string, UltimaActividad>>({});
   const [managers, setManagers] = useState<Record<string, Manager>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +43,17 @@ export default function AgendaPage() {
     }
     setError(null);
     setContactos(data || []);
+
+    // Última actividad de cada contacto: alimenta el "tema sugerido" de la agenda
+    const { data: acts } = await supabase
+      .from('actividades')
+      .select('contacto_id, fecha, created_at, resultado, proximos_pasos, pasos_hecho')
+      .order('fecha', { ascending: false });
+    const mapa: Record<string, UltimaActividad> = {};
+    (acts || []).forEach((a: UltimaActividad & { contacto_id: string }) => {
+      if (!mapa[a.contacto_id]) mapa[a.contacto_id] = a;
+    });
+    setUltimas(mapa);
   }
 
   useEffect(() => {
@@ -164,6 +176,7 @@ export default function AgendaPage() {
         onRegistrarAccion={(c, medio) => setSeleccionado({ c, medio })}
         onPosponer={posponer}
         onDescartar={descartar}
+        ultimas={ultimas}
       />
 
       {seleccionado && managerId && (
