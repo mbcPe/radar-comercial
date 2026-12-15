@@ -10,6 +10,7 @@ import DashboardView, {
   type Proyecto,
 } from '@/components/dashboard/DashboardView';
 import { MODO_DEMO } from '@/lib/modoDemo';
+import { useScope } from '@/lib/viewScope';
 import { ACTIVIDADES, CONTACTOS, MANAGERS, PROYECTOS, USUARIO_DEMO } from '@/lib/demoData';
 
 /** Cadencia de contacto por prioridad, igual que en ModalRegistrarAccion. */
@@ -44,6 +45,7 @@ export default function DashboardPage() {
   const [periodo, setPeriodo] = useState('15dias');
   const [paisFiltro, setPaisFiltro] = useState('todos');
   const [ownerFiltro, setOwnerFiltro] = useState('todos');
+  const { scope } = useScope();
 
   const [contactoSeleccionado, setContactoSeleccionado] = useState<Contacto | null>(null);
 
@@ -140,6 +142,11 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodo, managerId]);
 
+  // El selector Mi cartera / Equipo de la barra fija el filtro de responsable
+  useEffect(() => {
+    setOwnerFiltro(scope === 'propia' && managerId ? managerId : 'todos');
+  }, [scope, managerId]);
+
   /**
    * Check de la agenda semanal: deja registrada la actividad con el medio elegido
    * y mueve la fecha del próximo contacto según la cadencia de la prioridad.
@@ -195,7 +202,8 @@ export default function DashboardPage() {
   const filtrarActs = (arr: Actividad[]) => arr.filter((a) => idsVisibles.has(a.contacto_id));
 
   const paisesUnicos = [...new Set(contactos.map((c) => c.pais).filter(Boolean))] as string[];
-  const hayFiltros = periodo !== '15dias' || paisFiltro !== 'todos' || ownerFiltro !== 'todos';
+  const ownerPorDefecto = scope === 'propia' && managerId ? managerId : 'todos';
+  const hayFiltros = periodo !== '15dias' || paisFiltro !== 'todos' || ownerFiltro !== ownerPorDefecto;
 
   const filtros = (
     <div className="card flex flex-wrap items-center gap-2 p-3">
@@ -242,7 +250,7 @@ export default function DashboardPage() {
           onClick={() => {
             setPeriodo('15dias');
             setPaisFiltro('todos');
-            setOwnerFiltro('todos');
+            setOwnerFiltro(ownerPorDefecto);
           }}
           className="text-xs font-medium text-acento hover:underline"
         >
