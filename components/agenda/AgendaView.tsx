@@ -492,6 +492,7 @@ export default function AgendaView({
             const cerrada = pendientesCuenta === 0;
             const porHacer = g.lista.filter((x) => !hechos.includes(x.c.id));
             const vencidosCuenta = porHacer.filter((x) => x.dias !== null && x.dias < 0).length;
+            const sinFechaCuenta = porHacer.filter((x) => x.dias === null).length;
             const p1Cuenta = porHacer.filter((x) => x.c.prioridad === 'P1').length;
             const desplegada = minimizada === alternadas.includes(g.empresa);
             return (
@@ -519,7 +520,7 @@ export default function AgendaView({
                     </div>
                     {!desplegada && !cerrada && (
                       <div className="tnum mt-0.5 text-xs text-white/80">
-                        {vencidosCuenta} {vencidosCuenta === 1 ? 'vencido' : 'vencidos'} · {p1Cuenta} P1
+                        {vencidosCuenta} {vencidosCuenta === 1 ? 'vencido' : 'vencidos'} · {sinFechaCuenta} sin fecha · {p1Cuenta} P1
                       </div>
                     )}
                   </div>
