@@ -75,6 +75,7 @@ export default function AgendaView({
   onMarcarContactado,
   onRegistrarAccion,
   onPosponer,
+  onDescartar,
 }: {
   contactos: Contacto[];
   managers: Record<string, Manager>;
@@ -84,6 +85,8 @@ export default function AgendaView({
   onRegistrarAccion?: (c: Contacto, medio?: string) => void;
   /** Mueve el próximo contacto N días sin registrar actividad. */
   onPosponer?: (c: Contacto, dias: number) => Promise<void>;
+  /** Saca al contacto de la agenda (lo archiva, conserva su historial). */
+  onDescartar?: (c: Contacto) => Promise<void>;
 }) {
   const [medioAbierto, setMedioAbierto] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<string | null>(null);
@@ -94,6 +97,20 @@ export default function AgendaView({
   const [saltados, setSaltados] = useState<string[]>([]);
   /** true = el medio registra al instante; false = abre el registro con detalle. */
   const [rapido, setRapido] = useState(false);
+  /** Contacto con el descarte pendiente de confirmar (sin ventanas emergentes). */
+  const [porDescartar, setPorDescartar] = useState<string | null>(null);
+
+  async function descartar(c: Contacto) {
+    if (!onDescartar) return;
+    setGuardando(c.id);
+    try {
+      await onDescartar(c);
+      setSaltados((p) => [...p, c.id]);
+    } finally {
+      setGuardando(null);
+      setPorDescartar(null);
+    }
+  }
 
   /** Elegir el medio abre el detalle (pedido de los usuarios) salvo en modo rápido. */
   function elegirMedio(c: Contacto, medio: string) {
@@ -314,6 +331,33 @@ export default function AgendaView({
                   Saltar
                 </button>
               </div>
+              {onDescartar &&
+                (porDescartar === c.id ? (
+                  <div className="flex items-center justify-center gap-3 pt-1">
+                    <span className="text-xs text-tinta/70">¿No contactar más a esta persona?</span>
+                    <button
+                      onClick={() => void descartar(c)}
+                      disabled={guardando === c.id}
+                      className="btn-primary px-3 py-2 text-xs"
+                      style={{ backgroundColor: '#D64545' }}
+                    >
+                      {guardando === c.id ? '…' : 'Sí, descartar'}
+                    </button>
+                    <button
+                      onClick={() => setPorDescartar(null)}
+                      className="text-xs text-tinta/60 hover:underline"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setPorDescartar(c.id)}
+                    className="block w-full pt-1 text-xs text-tinta/60 hover:underline"
+                  >
+                    Descartar: no contactar más
+                  </button>
+                ))}
               <Link
                 href={`/plantillas?situacion=${tema.plantilla}&contacto=${c.id}`}
                 className="block pt-2 text-xs font-semibold text-acento hover:underline"
@@ -516,14 +560,44 @@ export default function AgendaView({
                             )}
                           </div>
 
-                          {!hecho && (
-                            <button
-                              onClick={() => setMedioAbierto(abierto ? null : c.id)}
-                              disabled={!onMarcarContactado || guardando === c.id}
-                              className="btn-primary shrink-0 px-3 py-2 text-xs"
-                            >
-                              {guardando === c.id ? '…' : 'Contactado'}
-                            </button>
+                          {!hecho && porDescartar === c.id && (
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="text-xs text-tinta/70">¿No contactar más?</span>
+                              <button
+                                onClick={() => void descartar(c)}
+                                disabled={guardando === c.id}
+                                className="btn-primary px-3 py-2 text-xs"
+                                style={{ backgroundColor: '#D64545' }}
+                              >
+                                {guardando === c.id ? '…' : 'Sí, descartar'}
+                              </button>
+                              <button
+                                onClick={() => setPorDescartar(null)}
+                                className="text-xs text-tinta/60 hover:underline"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          )}
+                          {!hecho && porDescartar !== c.id && (
+                            <div className="flex shrink-0 items-center gap-2">
+                              {onDescartar && (
+                                <button
+                                  onClick={() => setPorDescartar(c.id)}
+                                  title="Sacar de la agenda: se archiva y conserva su historial"
+                                  className="btn-ghost px-3 py-2 text-xs"
+                                >
+                                  Descartar
+                                </button>
+                              )}
+                              <button
+                                onClick={() => setMedioAbierto(abierto ? null : c.id)}
+                                disabled={!onMarcarContactado || guardando === c.id}
+                                className="btn-primary px-3 py-2 text-xs"
+                              >
+                                {guardando === c.id ? '…' : 'Contactado'}
+                              </button>
+                            </div>
                           )}
                         </div>
 

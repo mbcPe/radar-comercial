@@ -121,6 +121,19 @@ export default function AgendaPage() {
     await cargarContactos(managerId, scope);
   }
 
+  /** Saca al contacto de la agenda: se archiva y conserva su historial. */
+  async function descartar(c: Contacto) {
+    const { error: err } = await supabase
+      .from('contactos')
+      .update({ archivado: true, archivado_en: new Date().toISOString() })
+      .eq('id', c.id);
+    if (err) {
+      setError(`No se pudo descartar: ${err.message}`);
+      throw err;
+    }
+    await cargarContactos(managerId, scope);
+  }
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 p-6 text-sm text-mbc/70">
@@ -150,6 +163,7 @@ export default function AgendaPage() {
         onMarcarContactado={marcarContactado}
         onRegistrarAccion={(c, medio) => setSeleccionado({ c, medio })}
         onPosponer={posponer}
+        onDescartar={descartar}
       />
 
       {seleccionado && managerId && (
