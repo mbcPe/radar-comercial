@@ -9,6 +9,7 @@ import ModalNuevoContacto from '@/components/ModalNuevoContacto';
 import ModalRegistrarAccion from '@/components/ModalRegistrarAccion';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
 import ModalImportarContactos from '@/components/ModalImportarContactos';
+import BarraBloque, { Casilla } from '@/components/contactos/BarraBloque';
 import { MODO_DEMO } from '@/lib/modoDemo';
 import { CONTACTOS, MANAGERS, USUARIO_DEMO } from '@/lib/demoData';
 import { diasHasta, diasHastaCumple, formatearFecha, problemaFecha, TEXTO_PROBLEMA } from '@/lib/cartera';
@@ -86,6 +87,9 @@ export default function ContactosPage() {
   const [filtroEstado, setFiltroEstado] = useState<string>('todos');
   /** Muestra la tabla ordenada por empresa, con un título por cliente. */
   const [agruparCliente, setAgruparCliente] = useState(false);
+  /** Ids marcados para acciones en bloque; siempre se limita a lo que se ve. */
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const [aviso, setAviso] = useState<string | null>(null);
 
   // El semáforo del radar enlaza aquí con ?estado=rezagado|proximo|aldia|pausa
   useEffect(() => {
@@ -210,6 +214,31 @@ export default function ContactosPage() {
     return (diasHasta(a.next_touch) ?? 0) - (diasHasta(b.next_touch) ?? 0);
   });
 
+  // La selección solo puede contener lo que se ve: al cambiar filtros o alcance se quita el resto
+  const idsVisibles = new Set(ordenados.map((c) => c.id));
+  if ([...seleccion].some((id) => !idsVisibles.has(id))) {
+    setSeleccion(new Set([...seleccion].filter((id) => idsVisibles.has(id))));
+  }
+  const marcados = ordenados.filter((c) => seleccion.has(c.id));
+  const areasExistentes = [...new Set(contactos.map((c) => c.area?.trim()).filter((a): a is string => Boolean(a)))].sort(
+    (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })
+  );
+
+  function marcar(ids: string[], on: boolean) {
+    const nueva = new Set(seleccion);
+    for (const id of ids) {
+      if (on) nueva.add(id);
+      else nueva.delete(id);
+    }
+    setSeleccion(nueva);
+  }
+
+  /** Estado de la casilla de un grupo de contactos (todos, ninguno o parcial). */
+  function estadoGrupo(lista: Contacto[]) {
+    const n = lista.filter((c) => seleccion.has(c.id)).length;
+    return { checked: lista.length > 0 && n === lista.length, indeterminate: n > 0 && n < lista.length };
+  }
+
   function limpiarFiltros() {
     setBusqueda('');
     setFiltroPrioridad('todos');
@@ -228,7 +257,7 @@ export default function ContactosPage() {
   const paisesUnicos = [...new Set(contactos.map(c => c.pais).filter(Boolean))];
 
   return (
-    <div className="p-4 sm:p-6">
+    <div className={`p-4 sm:p-6 ${marcados.length > 0 ? 'pb-48' : ''}`}>
       <h2 className="text-lg font-medium text-mbc mb-1">Contactos</h2>
       <p className="text-sm text-tinta mb-6">Tu cartera completa</p>
 
@@ -330,6 +359,19 @@ export default function ContactosPage() {
         </button>
       </div>
 
+      {aviso && (
+        <div
+          role="status"
+          className="mb-4 flex items-center justify-between gap-3 rounded-md px-4 py-2.5 text-sm"
+          style={{ backgroundColor: '#E7F6EE', color: '#1E6B3C' }}
+        >
+          <span>{aviso}</span>
+          <button onClick={() => setAviso(null)} className="text-xs underline" aria-label="Cerrar aviso">
+            Cerrar
+          </button>
+        </div>
+      )}
+
       {/* Tabla */}
       <div className="bg-white border border-ceramica-300 rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-ceramica-300 text-sm font-medium text-mbc flex items-center justify-between gap-3">
@@ -368,6 +410,13 @@ export default function ContactosPage() {
             <table className="w-full text-sm">
               <thead className="bg-ceramica">
                 <tr className="text-left">
+                  <th className="w-8 px-3 py-2">
+                    <Casilla
+                      {...estadoGrupo(ordenados)}
+                      onChange={(on) => marcar(ordenados.map((c) => c.id), on)}
+                      label="Marcar todos los contactos visibles"
+                    />
+                  </th>
                   <th className="px-3 py-2 text-xs font-medium text-tinta uppercase tracking-wide">Nombre</th>
                   <th className="px-3 py-2 text-xs font-medium text-tinta uppercase tracking-wide">Empresa</th>
                   <th className="px-3 py-2 text-xs font-medium text-tinta uppercase tracking-wide">País</th>
@@ -406,20 +455,40 @@ export default function ContactosPage() {
                     <Fragment key={c.id}>
                     {abreGrupo && (
                       <tr className="bg-[#EAF2FE]">
-                        <td colSpan={11} className="px-3 py-2 text-xs font-semibold text-mbc">
-                          {empresa}{' '}
-                          <span className="font-normal text-arena">
-                            · {delCliente.length} {delCliente.length === 1 ? 'contacto' : 'contactos'}
+                        <td colSpan={12} className="px-3 py-2 text-xs font-semibold text-mbc">
+                          <span className="flex items-center gap-3">
+                            <Casilla
+                              {...estadoGrupo(delCliente)}
+                              onChange={(on) => marcar(delCliente.map((x) => x.id), on)}
+                              label={`Marcar los contactos de ${empresa}`}
+                            />
+                            <span>
+                              {empresa}{' '}
+                              <span className="font-normal text-arena">
+                                · {delCliente.length} {delCliente.length === 1 ? 'contacto' : 'contactos'}
+                              </span>
+                            </span>
                           </span>
                         </td>
                       </tr>
                     )}
                     {abreArea && (
                       <tr className="border-t border-gray-100 bg-ceramica">
-                        <td colSpan={11} className="py-1.5 pl-8 pr-3 text-xs font-medium text-mbc">
-                          {areaDe(c)}{' '}
-                          <span className="font-normal text-arena">
-                            · {delCliente.filter((x) => areaDe(x) === areaDe(c)).length}
+                        <td colSpan={12} className="py-1.5 pl-8 pr-3 text-xs font-medium text-mbc">
+                          <span className="flex items-center gap-3">
+                            <Casilla
+                              {...estadoGrupo(delCliente.filter((x) => areaDe(x) === areaDe(c)))}
+                              onChange={(on) =>
+                                marcar(delCliente.filter((x) => areaDe(x) === areaDe(c)).map((x) => x.id), on)
+                              }
+                              label={`Marcar los contactos del área ${areaDe(c)} de ${empresa}`}
+                            />
+                            <span>
+                              {areaDe(c)}{' '}
+                              <span className="font-normal text-arena">
+                                · {delCliente.filter((x) => areaDe(x) === areaDe(c)).length}
+                              </span>
+                            </span>
                           </span>
                         </td>
                       </tr>
@@ -428,6 +497,13 @@ export default function ContactosPage() {
                       key={c.id}
                       className="border-t border-gray-100 hover:bg-ceramica"
                     >
+                      <td className="px-3 py-3">
+                        <Casilla
+                          checked={seleccion.has(c.id)}
+                          onChange={(on) => marcar([c.id], on)}
+                          label={`Marcar a ${c.nombre}`}
+                        />
+                      </td>
                       <td
                         className="px-3 py-3 font-medium text-mbc cursor-pointer"
                         onClick={() => router.push(`/contactos/${c.id}`)}
@@ -581,6 +657,13 @@ export default function ContactosPage() {
               return (
                 <div key={c.id} className="p-4">
                   <div className="flex items-start gap-3">
+                    <label className="-m-2 flex h-10 w-10 shrink-0 items-center justify-center">
+                      <Casilla
+                        checked={seleccion.has(c.id)}
+                        onChange={(on) => marcar([c.id], on)}
+                        label={`Marcar a ${c.nombre}`}
+                      />
+                    </label>
                     <div className="min-w-0 flex-1">
                       <button
                         onClick={() => router.push(`/contactos/${c.id}`)}
@@ -660,6 +743,23 @@ export default function ContactosPage() {
           </div>
         )}
       </div>
+
+      {marcados.length > 0 && (
+        <BarraBloque
+          seleccion={marcados}
+          managerId={managerId}
+          areas={areasExistentes}
+          puedeDescartar={filtroEstado !== 'archivados'}
+          onQuitar={() => setSeleccion(new Set())}
+          onRecargar={async () => {
+            if (managerId) await loadContactos(managerId, scope);
+          }}
+          onListo={(mensaje) => {
+            setSeleccion(new Set());
+            setAviso(mensaje);
+          }}
+        />
+      )}
 
       {/* Modales */}
       {modalNuevoAbierto && managerId && (
