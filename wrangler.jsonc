@@ -13,7 +13,11 @@
   // Se apagan las URL *.workers.dev para que no exista una puerta sin login.
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "comercial.mbc-latam.com", "custom_domain": true }],
+  // crm.mbc-latam.com es un alias; ambos están en la misma app de Access
+  "routes": [
+    { "pattern": "comercial.mbc-latam.com", "custom_domain": true },
+    { "pattern": "crm.mbc-latam.com", "custom_domain": true }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
