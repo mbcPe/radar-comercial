@@ -32,7 +32,7 @@ export default function AgendaPage() {
     let q = supabase
       .from('contactos')
       .select(
-        'id, nombre, empresa, cargo, prioridad, next_touch, estado, pausa_hasta, oportunidad, manager_id, pais, cumple'
+        'id, nombre, empresa, area, cargo, prioridad, next_touch, estado, pausa_hasta, oportunidad, manager_id, pais, cumple'
       )
       .neq('archivado', true);
     if (alcance === 'propia' && mgrId) q = q.eq('manager_id', mgrId);

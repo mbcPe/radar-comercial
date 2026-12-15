@@ -28,6 +28,8 @@ export type Contacto = {
   id: string;
   nombre: string;
   empresa: string;
+  /** Área dentro del cliente; arma los subgrupos. */
+  area?: string | null;
   cargo: string | null;
   prioridad: string;
   next_touch: string | null;

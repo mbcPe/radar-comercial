@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
+import { areaDe, compararArea, tieneSubgrupos } from '@/lib/areas';
 import { useScope } from '@/lib/viewScope';
 import ModalNuevoContacto from '@/components/ModalNuevoContacto';
 import ModalRegistrarAccion from '@/components/ModalRegistrarAccion';
@@ -16,6 +17,7 @@ type Contacto = {
   id: string;
   nombre: string;
   empresa: string;
+  area?: string | null;
   pais: string | null;
   cargo: string | null;
   prioridad: string;
@@ -101,7 +103,7 @@ export default function ContactosPage() {
 
     let query = supabase
       .from('contactos')
-      .select('id, nombre, empresa, pais, cargo, prioridad, last_touch, next_touch, estado, pausa_hasta, oportunidad, manager_id, cumple, archivado');
+      .select('id, nombre, empresa, area, pais, cargo, prioridad, last_touch, next_touch, estado, pausa_hasta, oportunidad, manager_id, cumple, archivado');
 
     if (currentScope === 'propia') {
       query = query.eq('manager_id', mgrId);
@@ -381,8 +383,10 @@ export default function ContactosPage() {
               </thead>
               <tbody>
                 {(agruparCliente
-                  ? [...ordenados].sort((a, b) =>
-                      (a.empresa || '~').localeCompare(b.empresa || '~', 'es', { sensitivity: 'base' })
+                  ? [...ordenados].sort(
+                      (a, b) =>
+                        (a.empresa || '~').localeCompare(b.empresa || '~', 'es', { sensitivity: 'base' }) ||
+                        compararArea(a, b)
                     )
                   : ordenados
                 ).map((c, i, filas) => {
@@ -392,6 +396,11 @@ export default function ContactosPage() {
                   const empresa = c.empresa || 'Sin empresa';
                   const abreGrupo =
                     agruparCliente && (i === 0 || (filas[i - 1].empresa || 'Sin empresa') !== empresa);
+                  const delCliente = agruparCliente
+                    ? filas.filter((x) => (x.empresa || 'Sin empresa') === empresa)
+                    : [];
+                  const abreArea =
+                    tieneSubgrupos(delCliente) && (abreGrupo || areaDe(filas[i - 1]) !== areaDe(c));
 
                   return (
                     <Fragment key={c.id}>
@@ -400,10 +409,17 @@ export default function ContactosPage() {
                         <td colSpan={11} className="px-3 py-2 text-xs font-semibold text-mbc">
                           {empresa}{' '}
                           <span className="font-normal text-arena">
-                            {(() => {
-                              const n = filas.filter((x) => (x.empresa || 'Sin empresa') === empresa).length;
-                              return `· ${n} ${n === 1 ? 'contacto' : 'contactos'}`;
-                            })()}
+                            · {delCliente.length} {delCliente.length === 1 ? 'contacto' : 'contactos'}
+                          </span>
+                        </td>
+                      </tr>
+                    )}
+                    {abreArea && (
+                      <tr className="border-t border-gray-100 bg-ceramica">
+                        <td colSpan={11} className="py-1.5 pl-8 pr-3 text-xs font-medium text-mbc">
+                          {areaDe(c)}{' '}
+                          <span className="font-normal text-arena">
+                            · {delCliente.filter((x) => areaDe(x) === areaDe(c)).length}
                           </span>
                         </td>
                       </tr>

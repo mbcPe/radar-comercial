@@ -8,12 +8,13 @@
  * sin salir de la pantalla.
  */
 
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { Contacto, Manager } from '@/components/dashboard/DashboardView';
 import { Avatar, Card, EmptyState, PageHeader, Progress, cx } from '@/components/ui/kit';
 import { diasHasta, diasHastaCumple } from '@/lib/cartera';
 import { temaSugerido, type UltimaActividad } from '@/lib/tema';
+import { areaDe, compararArea, tieneSubgrupos } from '@/lib/areas';
 
 const MEDIOS = [
   'Llamada',
@@ -162,8 +163,11 @@ export default function AgendaView({
     return [...porEmpresa.entries()]
       .map(([empresa, lista]) => ({
         empresa,
-        // Sin fecha válida va primero: es lo que más urge ordenar
-        lista: [...lista].sort((a, b) => (a.dias ?? -Infinity) - (b.dias ?? -Infinity)),
+        subgrupos: tieneSubgrupos(lista.map((x) => x.c)),
+        // Por área y, dentro de ella, sin fecha válida va primero: es lo que más urge ordenar
+        lista: [...lista].sort(
+          (a, b) => compararArea(a.c, b.c) || (a.dias ?? -Infinity) - (b.dias ?? -Infinity)
+        ),
         urgencia: Math.min(...lista.map((x) => x.dias ?? -Infinity)),
         duenos: [...new Set(lista.map((x) => x.c.manager_id))],
       }))
@@ -548,12 +552,23 @@ export default function AgendaView({
                 {/* Personas de la cuenta */}
                 {desplegada && (
                 <Card className="divide-y divide-ceramica p-0">
-                  {g.lista.map(({ c, tema, dias }) => {
+                  {g.lista.map(({ c, tema, dias }, i) => {
+                    const abreArea =
+                      g.subgrupos && (i === 0 || areaDe(g.lista[i - 1].c) !== areaDe(c));
                     const hecho = hechos.includes(c.id);
                     const abierto = medioAbierto === c.id;
                     const mgr = managers[c.manager_id];
                     return (
-                      <div key={c.id} className="p-4">
+                      <Fragment key={c.id}>
+                      {abreArea && (
+                        <div className="bg-acento-100 px-4 py-2 text-xs font-semibold text-mbc">
+                          {areaDe(c)}{' '}
+                          <span className="font-normal text-tinta/70">
+                            · {porHacer.filter((x) => areaDe(x.c) === areaDe(c)).length} por contactar
+                          </span>
+                        </div>
+                      )}
+                      <div className="p-4">
                         <div className="flex items-start gap-3">
                           {/* Temática como marca visual de la fila */}
                           <span
@@ -691,6 +706,7 @@ export default function AgendaView({
                           </div>
                         )}
                       </div>
+                      </Fragment>
                     );
                   })}
                 </Card>
