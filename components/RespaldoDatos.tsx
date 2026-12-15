@@ -99,11 +99,6 @@ export default function RespaldoDatos() {
           {error}
         </p>
       )}
-
-      <p className="mt-3 text-[11px] text-arena">
-        Esto no reemplaza a los backups automáticos de Supabase: es una copia local para
-        recuperar datos puntuales. Los respaldos del servidor se configuran en el panel del proyecto.
-      </p>
     </Card>
   );
 }
