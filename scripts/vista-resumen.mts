@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { armarResumenes, type DatosResumen } from '../lib/servidor/resumenSemanal';
+import { LOGOS } from '../lib/servidor/logos';
 
 const remoto = process.argv.includes('--remote');
 
@@ -37,6 +38,6 @@ const resumenes = armarResumenes(datos, 'https://comercial.mbc-latam.com');
 if (resumenes.length === 0) console.log('Nadie tiene pendientes: no saldría ningún correo.');
 for (const r of resumenes) {
   const archivo = `.wrangler/resumen-${r.para.replace(/[^a-z0-9]+/gi, '_')}.html`;
-  writeFileSync(archivo, r.html, 'utf8');
+  writeFileSync(archivo, r.html.replace(/cid:logo-([a-z0-9]+)/g, (_, k) => `data:image/png;base64,${LOGOS[k].png}`), 'utf8');
   console.log(`${r.para} · "${r.asunto}" · ${JSON.stringify(r.conteo)} → ${archivo}`);
 }

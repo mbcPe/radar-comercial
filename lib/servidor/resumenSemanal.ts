@@ -10,6 +10,7 @@
 
 import { diasHasta, diasHastaCumple, formatearFecha } from '../cartera';
 import { temaSugerido, type UltimaActividad } from '../tema';
+import { LOGOS, claveEmpresa } from './logos';
 
 /** Más de esto no se lee en un correo: el resto se ve en el Radar. */
 const MAX_CONTACTOS = 15;
@@ -24,6 +25,7 @@ export type EnvResumen = {
       subject: string;
       html: string;
       text: string;
+      attachments?: { disposition: 'inline'; contentId: string; filename: string; type: string; content: string }[];
     }): Promise<unknown>;
   };
   /** Dirección remitente de un dominio verificado en Cloudflare Email Sending. */
@@ -67,6 +69,8 @@ export type Resumen = {
   asunto: string;
   html: string;
   texto: string;
+  /** Claves de LOGOS usadas en el html como cid:logo-<clave>. */
+  logos: string[];
   conteo: { semana: number; pasos: number; cumples: number };
 };
 
@@ -99,6 +103,15 @@ export async function cargarDatos(db: D1Database): Promise<DatosResumen> {
 
 const esc = (t: string | null | undefined) =>
   String(t ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
+
+/** Logo de la empresa o, si no hay, su nombre. El alt cubre a quien bloquea imágenes. */
+function empresaHtml(empresa: string | null, usados: Set<string>): string {
+  const clave = claveEmpresa(empresa);
+  const logo = Object.hasOwn(LOGOS, clave) ? LOGOS[clave] : undefined;
+  if (!logo) return esc(empresa);
+  usados.add(clave);
+  return `<img src="cid:logo-${clave}" width="${logo.w}" height="${logo.h}" alt="${logo.conNombre ? '' : esc(empresa)}" title="${esc(empresa)}" style="width:${logo.w}px;height:${logo.h}px;border:0;vertical-align:middle">${logo.conNombre ? ` ${esc(empresa)}` : ''}`;
+}
 
 const AZUL = '#0A3A6B';
 const ROJO = '#A62222';
@@ -147,6 +160,7 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
 
     if (semana.length === 0 && pasos.length === 0 && cumples.length === 0) continue;
 
+    const usados = new Set<string>();
     const vencidos = semana.filter((x) => x.dias === null || x.dias < 0).length;
     const asunto =
       `Tu semana en el Radar: ${semana.length} ${semana.length === 1 ? 'contacto' : 'contactos'}` +
@@ -157,7 +171,7 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
       return `<tr>
         <td style="padding:10px 0;border-bottom:1px solid #E6EDF6">
           <a href="${url}/contactos/${esc(c.id)}" style="color:${AZUL};font-weight:600;text-decoration:none">${esc(c.nombre)}</a>
-          <div style="color:#2B3440;font-size:13px">${esc(c.empresa)}${c.cargo ? ` · ${esc(c.cargo)}` : ''}</div>
+          <div style="color:#2B3440;font-size:13px;margin:4px 0">${empresaHtml(c.empresa, usados)}${c.cargo ? ` · ${esc(c.cargo)}` : ''}</div>
           ${c.oportunidad ? `<div style="color:#2B3440;font-size:13px"><b>En juego:</b> ${esc(c.oportunidad)}</div>` : ''}
           <div style="color:#2B3440;font-size:13px;margin-top:2px"><b style="color:${AZUL}">Tema sugerido:</b> ${esc(temaSugerido(c, ultimaDe.get(c.id)))}</div>
         </td>
@@ -174,7 +188,7 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
         ${esc(p.proximos_pasos)}
         <div style="font-size:13px;color:${GRIS}">
           <a href="${url}/contactos/${esc(c.id)}" style="color:${AZUL};text-decoration:none">${esc(c.nombre)}</a>
-          · ${esc(c.empresa)} · registrado el ${esc(formatearFecha(p.fecha))}
+          · ${empresaHtml(c.empresa, usados)} · registrado el ${esc(formatearFecha(p.fecha))}
         </div></td></tr>`;
     };
 
@@ -196,7 +210,7 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
           ${semana.length ? seccion(resto > 0 ? `Los ${visibles.length} contactos para empezar` : 'A quién contactar', visibles.map(filaContacto).join('')) : ''}
           ${resto > 0 ? `<p style="margin:10px 0 0;font-size:13px;color:${GRIS}">Y ${resto} más en <a href="${url}/" style="color:${AZUL}">tu semana</a>. Descarta ahí a quienes no quieras contactar.</p>` : ''}
           ${pasos.length ? seccion('Próximos pasos pendientes', pasos.map(filaPaso).join('')) : ''}
-          ${cumples.length ? seccion('Cumpleaños de los próximos 7 días', cumples.map(({ c, dias }) => `<tr><td style="padding:8px 0;border-bottom:1px solid #E6EDF6;font-size:14px;color:#2B3440"><a href="${url}/contactos/${esc(c.id)}" style="color:${AZUL};text-decoration:none;font-weight:600">${esc(c.nombre)}</a> · ${esc(c.empresa)} — ${dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`}</td></tr>`).join('')) : ''}
+          ${cumples.length ? seccion('Cumpleaños de los próximos 7 días', cumples.map(({ c, dias }) => `<tr><td style="padding:8px 0;border-bottom:1px solid #E6EDF6;font-size:14px;color:#2B3440"><a href="${url}/contactos/${esc(c.id)}" style="color:${AZUL};text-decoration:none;font-weight:600">${esc(c.nombre)}</a> · ${empresaHtml(c.empresa, usados)} — ${dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`}</td></tr>`).join('')) : ''}
           <p style="margin:28px 0 0">
             <a href="${url}/" style="display:inline-block;background:${AZUL};color:#fff;text-decoration:none;padding:10px 18px;font-size:14px;font-weight:600">Abrir mi semana en el Radar</a>
           </p>
@@ -234,6 +248,7 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
       asunto,
       html,
       texto,
+      logos: [...usados],
       conteo: { semana: semana.length, pasos: pasos.length, cumples: cumples.length },
     });
   }
@@ -262,6 +277,13 @@ export async function enviarResumenSemanal(env: EnvResumen): Promise<void> {
         subject: env.RESUMEN_SOLO_A ? `[piloto · ${r.para}] ${r.asunto}` : r.asunto,
         html: r.html,
         text: r.texto,
+        attachments: r.logos.map((k) => ({
+          disposition: 'inline' as const,
+          contentId: `logo-${k}`,
+          filename: `${k}.png`,
+          type: 'image/png',
+          content: LOGOS[k].png,
+        })),
       });
       console.log(`[resumen-semanal] enviado a ${destino}`);
     } catch (e) {
