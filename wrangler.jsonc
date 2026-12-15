@@ -33,12 +33,14 @@
     // App "Radar Comercial" en Zero Trust (política: correos que terminan en @mbc-latam.com)
     "ACCESS_AUD": "388dc65e08ef4a03f929604272d7898c836f980ca8c073583852fa1d413bcd87",
     "APP_URL": "https://comercial.mbc-latam.com",
-    // Remitente verificado en Resend. La clave va como secreto: wrangler secret put RESEND_API_KEY
-    "RESUMEN_DESDE": "",
+    // Remitente del correo semanal (Cloudflare Email Sending). Vacío = no envía.
+    "RESUMEN_DESDE": "alertas@mbc-latam.com",
     // Piloto: si se llena, todos los correos van solo a esta dirección
     "RESUMEN_SOLO_A": ""
   },
-  // Correo de los lunes a las 08:00 de Lima (13:00 UTC). Sin RESEND_API_KEY no envía.
-  "triggers": { "crons": ["0 13 * * 1"] },
+  // Correo de los lunes a las 08:00 de Lima (13:00 UTC). Sin RESUMEN_DESDE no envía.
+  // OJO: en Cloudflare 1 = DOMINGO; usar siempre nombres (MON, TUE...).
+  "triggers": { "crons": ["0 13 * * MON"] },
+  "send_email": [{ "name": "EMAIL" }],
   "observability": { "enabled": true }
 }

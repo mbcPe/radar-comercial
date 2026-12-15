@@ -3,16 +3,30 @@
  * semana y sus próximos pasos pendientes.
  *
  * Lo dispara el Cron Trigger del Worker (ver worker.mjs y wrangler.jsonc).
- * Sin RESEND_API_KEY no envía nada: solo deja en el log qué habría mandado.
+ * Envía con Cloudflare Email Sending (binding EMAIL). Sin EMAIL o sin
+ * RESUMEN_DESDE no envía nada: solo deja en el log qué habría mandado.
  * Con RESUMEN_SOLO_A todos los correos van a esa dirección (piloto).
  */
 
 import { diasHasta, diasHastaCumple, formatearFecha } from '../cartera';
+import { temaSugerido, type UltimaActividad } from '../tema';
+
+/** Más de esto no se lee en un correo: el resto se ve en el Radar. */
+const MAX_CONTACTOS = 15;
+const ORDEN_PRIORIDAD: Record<string, number> = { P1: 0, P2: 1, P3: 2 };
 
 export type EnvResumen = {
   DB: D1Database;
-  RESEND_API_KEY?: string;
-  /** Remitente verificado en Resend, p. ej. "Radar Comercial <radar@mbc-latam.com>" */
+  EMAIL?: {
+    send(m: {
+      from: { email: string; name: string };
+      to: string[];
+      subject: string;
+      html: string;
+      text: string;
+    }): Promise<unknown>;
+  };
+  /** Dirección remitente de un dominio verificado en Cloudflare Email Sending. */
   RESUMEN_DESDE?: string;
   /** Si viene, todos los correos se desvían a esta dirección. */
   RESUMEN_SOLO_A?: string;
@@ -43,6 +57,8 @@ export type DatosResumen = {
   managers: ManagerFila[];
   contactos: ContactoFila[];
   pasos: PasoFila[];
+  /** Actividades de más reciente a más antigua: la primera de cada contacto es la última. */
+  ultimas?: (UltimaActividad & { contacto_id: string })[];
 };
 
 export type Resumen = {
@@ -56,7 +72,7 @@ export type Resumen = {
 
 /** Lee de D1 solo lo que el correo necesita. */
 export async function cargarDatos(db: D1Database): Promise<DatosResumen> {
-  const [m, c, p] = await db.batch([
+  const [m, c, p, u] = await db.batch([
     db.prepare("SELECT id, nombre, email FROM managers WHERE activo = 1 AND email IS NOT NULL AND email != ''"),
     db.prepare(
       `SELECT id, nombre, empresa, cargo, prioridad, next_touch, oportunidad, cumple, manager_id
@@ -69,11 +85,15 @@ export async function cargarDatos(db: D1Database): Promise<DatosResumen> {
         WHERE a.pasos_hecho = 0 AND TRIM(COALESCE(a.proximos_pasos, '')) != '' AND c.archivado = 0
         ORDER BY a.fecha ASC`
     ),
+    db.prepare(
+      'SELECT contacto_id, fecha, resultado, proximos_pasos, pasos_hecho FROM actividades ORDER BY fecha DESC, created_at DESC'
+    ),
   ]);
   return {
     managers: (m.results ?? []) as ManagerFila[],
     contactos: (c.results ?? []) as ContactoFila[],
     pasos: (p.results ?? []) as PasoFila[],
+    ultimas: (u.results ?? []) as DatosResumen['ultimas'],
   };
 }
 
@@ -98,6 +118,8 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
   const porId = new Map(datos.contactos.map((c) => [c.id, c]));
   const fechaTitulo = hoy.toLocaleDateString('es', { day: 'numeric', month: 'long' });
   const resumenes: Resumen[] = [];
+  const ultimaDe = new Map<string, UltimaActividad>();
+  for (const u of datos.ultimas ?? []) if (!ultimaDe.has(u.contacto_id)) ultimaDe.set(u.contacto_id, u);
 
   for (const m of datos.managers) {
     const propios = datos.contactos.filter((c) => c.manager_id === m.id);
@@ -105,7 +127,14 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
     const semana = propios
       .map((c) => ({ c, dias: diasHasta(c.next_touch) }))
       .filter(({ dias }) => dias === null || dias <= hastaDomingo)
-      .sort((a, b) => (a.dias ?? -Infinity) - (b.dias ?? -Infinity));
+      // Primero la prioridad; dentro de ella lo más vencido, y al final lo que no tiene fecha
+      .sort(
+        (a, b) =>
+          (ORDEN_PRIORIDAD[a.c.prioridad ?? ''] ?? 3) - (ORDEN_PRIORIDAD[b.c.prioridad ?? ''] ?? 3) ||
+          (a.dias ?? 9999) - (b.dias ?? 9999)
+      );
+    const visibles = semana.slice(0, MAX_CONTACTOS);
+    const resto = semana.length - visibles.length;
 
     const pasos = datos.pasos
       .filter((p) => p.autor_id === m.id || porId.get(p.contacto_id)?.manager_id === m.id)
@@ -130,6 +159,7 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
           <a href="${url}/contactos/${esc(c.id)}" style="color:${AZUL};font-weight:600;text-decoration:none">${esc(c.nombre)}</a>
           <div style="color:#2B3440;font-size:13px">${esc(c.empresa)}${c.cargo ? ` · ${esc(c.cargo)}` : ''}</div>
           ${c.oportunidad ? `<div style="color:#2B3440;font-size:13px"><b>En juego:</b> ${esc(c.oportunidad)}</div>` : ''}
+          <div style="color:#2B3440;font-size:13px;margin-top:2px"><b style="color:${AZUL}">Tema sugerido:</b> ${esc(temaSugerido(c, ultimaDe.get(c.id)))}</div>
         </td>
         <td style="padding:10px 0 10px 12px;border-bottom:1px solid #E6EDF6;text-align:right;white-space:nowrap;font-size:13px">
           <span style="color:${p.color};font-weight:600">${p.texto}</span><br>
@@ -163,7 +193,8 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
             ${semana.length ? `Esta semana te toca contactar a <b>${semana.length}</b> ${semana.length === 1 ? 'persona' : 'personas'}${vencidos ? `, ${vencidos} ya ${vencidos === 1 ? 'está vencida o sin fecha' : 'están vencidas o sin fecha'}` : ''}.` : 'No tienes contactos que vencen esta semana.'}
             ${pasos.length ? ` Tienes <b>${pasos.length}</b> ${pasos.length === 1 ? 'próximo paso pendiente' : 'próximos pasos pendientes'}.` : ''}
           </p>
-          ${semana.length ? seccion('A quién contactar', semana.map(filaContacto).join('')) : ''}
+          ${semana.length ? seccion(resto > 0 ? `Los ${visibles.length} contactos para empezar` : 'A quién contactar', visibles.map(filaContacto).join('')) : ''}
+          ${resto > 0 ? `<p style="margin:10px 0 0;font-size:13px;color:${GRIS}">Y ${resto} más en <a href="${url}/" style="color:${AZUL}">tu semana</a>. Descarta ahí a quienes no quieras contactar.</p>` : ''}
           ${pasos.length ? seccion('Próximos pasos pendientes', pasos.map(filaPaso).join('')) : ''}
           ${cumples.length ? seccion('Cumpleaños de los próximos 7 días', cumples.map(({ c, dias }) => `<tr><td style="padding:8px 0;border-bottom:1px solid #E6EDF6;font-size:14px;color:#2B3440"><a href="${url}/contactos/${esc(c.id)}" style="color:${AZUL};text-decoration:none;font-weight:600">${esc(c.nombre)}</a> · ${esc(c.empresa)} — ${dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`}</td></tr>`).join('')) : ''}
           <p style="margin:28px 0 0">
@@ -180,7 +211,15 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
       `Radar Comercial · semana del ${fechaTitulo}`,
       '',
       ...(semana.length
-        ? ['A QUIÉN CONTACTAR', ...semana.map(({ c, dias }) => `- ${c.nombre} (${c.empresa ?? ''}) — ${plazo(dias).texto}`), '']
+        ? [
+            'A QUIÉN CONTACTAR',
+            ...visibles.map(
+              ({ c, dias }) =>
+                `- ${c.nombre} (${c.empresa ?? ''}) — ${plazo(dias).texto}. Tema: ${temaSugerido(c, ultimaDe.get(c.id))}`
+            ),
+            ...(resto > 0 ? [`Y ${resto} más en el Radar.`] : []),
+            '',
+          ]
         : []),
       ...(pasos.length
         ? ['PRÓXIMOS PASOS PENDIENTES', ...pasos.map((p) => `- ${p.proximos_pasos} — ${porId.get(p.contacto_id)!.nombre}`), '']
@@ -205,9 +244,9 @@ export function armarResumenes(datos: DatosResumen, appUrl: string, hoy = new Da
 export async function enviarResumenSemanal(env: EnvResumen): Promise<void> {
   const resumenes = armarResumenes(await cargarDatos(env.DB), env.APP_URL || 'https://comercial.mbc-latam.com');
 
-  if (!env.RESEND_API_KEY || !env.RESUMEN_DESDE) {
+  if (!env.EMAIL || !env.RESUMEN_DESDE) {
     console.log(
-      `[resumen-semanal] sin RESEND_API_KEY/RESUMEN_DESDE: no se envía. Se habrían enviado ${resumenes.length}:`,
+      `[resumen-semanal] sin EMAIL/RESUMEN_DESDE: no se envía. Se habrían enviado ${resumenes.length}:`,
       resumenes.map((r) => `${r.para} (${r.conteo.semana} contactos, ${r.conteo.pasos} pasos)`).join('; ')
     );
     return;
@@ -215,19 +254,18 @@ export async function enviarResumenSemanal(env: EnvResumen): Promise<void> {
 
   for (const r of resumenes) {
     const destino = env.RESUMEN_SOLO_A || r.para;
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: env.RESUMEN_DESDE,
+    // Un fallo con un manager no corta el envío a los demás
+    try {
+      await env.EMAIL.send({
+        from: { email: env.RESUMEN_DESDE, name: 'MBC · Radar Comercial' },
         to: [destino],
         subject: env.RESUMEN_SOLO_A ? `[piloto · ${r.para}] ${r.asunto}` : r.asunto,
         html: r.html,
         text: r.texto,
-      }),
-    });
-    // Un fallo con un manager no corta el envío a los demás
-    if (!res.ok) console.error(`[resumen-semanal] falló ${destino}: ${res.status} ${await res.text()}`);
-    else console.log(`[resumen-semanal] enviado a ${destino}`);
+      });
+      console.log(`[resumen-semanal] enviado a ${destino}`);
+    } catch (e) {
+      console.error(`[resumen-semanal] falló ${destino}: ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
 }

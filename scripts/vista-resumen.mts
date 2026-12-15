@@ -28,6 +28,9 @@ const datos: DatosResumen = {
   pasos: consulta(
     "SELECT a.id, a.contacto_id, a.autor_id, a.fecha, a.proximos_pasos FROM actividades a JOIN contactos c ON c.id = a.contacto_id WHERE a.pasos_hecho = 0 AND TRIM(COALESCE(a.proximos_pasos, '')) != '' AND c.archivado = 0 ORDER BY a.fecha ASC"
   ),
+  ultimas: consulta(
+    'SELECT contacto_id, fecha, resultado, proximos_pasos, pasos_hecho FROM actividades ORDER BY fecha DESC, created_at DESC'
+  ),
 };
 
 const resumenes = armarResumenes(datos, 'https://comercial.mbc-latam.com');

@@ -10,7 +10,8 @@ import { useScope } from '@/lib/viewScope';
 import ModalRegistrarAccion from '@/components/ModalRegistrarAccion';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
 import { hoyISO, sugerirProximo, sumarDias } from '@/lib/cartera';
-import AgendaView, { type UltimaActividad } from '@/components/agenda/AgendaView';
+import AgendaView from '@/components/agenda/AgendaView';
+import type { UltimaActividad } from '@/lib/tema';
 import type { Contacto, Manager } from '@/components/dashboard/DashboardView';
 
 export default function AgendaPage() {

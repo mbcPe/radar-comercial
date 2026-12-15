@@ -13,6 +13,7 @@ import Link from 'next/link';
 import type { Contacto, Manager } from '@/components/dashboard/DashboardView';
 import { Avatar, Card, EmptyState, PageHeader, Progress, cx } from '@/components/ui/kit';
 import { diasHasta, diasHastaCumple } from '@/lib/cartera';
+import { temaSugerido, type UltimaActividad } from '@/lib/tema';
 
 const MEDIOS = [
   'Llamada',
@@ -52,42 +53,6 @@ function tematicaDe(c: Contacto): Tematica {
   if (d !== null && d < -30) return TEMATICAS.reactivar;
   if (c.prioridad === 'P1') return TEMATICAS.sondeo;
   return TEMATICAS.mantener;
-}
-
-/** Última actividad registrada de un contacto (para sugerir de qué hablar). */
-export type UltimaActividad = {
-  fecha: string | null;
-  resultado: string | null;
-  proximos_pasos: string | null;
-  pasos_hecho: boolean | null;
-};
-
-const SECTORES: [RegExp, string][] = [
-  [/bbva|bcp|interbank|scotiabank|banbif|mibanco|santander|pichincha|banco|caja|cofide|bcrp|sbs|ligo/i, 'banca'],
-  [/visa|telered|yappy|plin|cce|nequi|amex|banred|mastercard/i, 'medios de pago'],
-  [/alpayana|minsur|antamina|komatsu|dumas|stracon|ameco|nexa|poderosa|minera|mining|gym/i, 'minería'],
-  [/seguro|insur/i, 'seguros'],
-  [/toyota|belcorp|danper|amcor|pacasmayo|apuesta/i, 'su industria'],
-];
-
-const recortar = (t: string, n = 90) => (t.length > n ? t.slice(0, n).trimEnd() + '…' : t);
-
-/** Qué conversación abrir con la persona, a partir de su historial y su empresa. */
-function temaSugerido(c: Contacto, ultima?: UltimaActividad): string {
-  if (ultima?.proximos_pasos && !ultima.pasos_hecho) {
-    return `Retoma lo pendiente: «${recortar(ultima.proximos_pasos)}»`;
-  }
-  const cumple = diasHastaCumple(c.cumple);
-  if (cumple !== null && cumple <= 7) {
-    return cumple === 0 ? 'Salúdala hoy por su cumpleaños' : `Su cumpleaños es en ${cumple} días: salúdala`;
-  }
-  if (c.oportunidad) return `Pregunta por el avance de «${recortar(c.oportunidad, 60)}»`;
-  if (ultima?.resultado && !/^Contacto registrado desde/i.test(ultima.resultado)) {
-    return `Sigue la última conversación: «${recortar(ultima.resultado)}»`;
-  }
-  const sector = SECTORES.find(([re]) => re.test(c.empresa || ''))?.[1];
-  if (sector) return `Comparte un caso de IA aplicado a ${sector} y propón 30 minutos para conversar`;
-  return `Comparte una novedad de IA útil para ${c.empresa || 'su empresa'} y pregunta por sus prioridades 2027`;
 }
 
 function textoPlazo(dias: number | null): string {
@@ -138,6 +103,10 @@ export default function AgendaView({
   const [rapido, setRapido] = useState(false);
   /** Contacto con el descarte pendiente de confirmar (sin ventanas emergentes). */
   const [porDescartar, setPorDescartar] = useState<string | null>(null);
+  /** Vista minimizada: solo los números de cada cliente. */
+  const [minimizada, setMinimizada] = useState(false);
+  /** Clientes abiertos o cerrados a mano, al revés de lo que dicta `minimizada`. */
+  const [alternadas, setAlternadas] = useState<string[]>([]);
 
   async function descartar(c: Contacto) {
     if (!onDescartar) return;
@@ -490,6 +459,18 @@ export default function AgendaView({
             </button>
           );
         })}
+        {cuentas.length > 0 && (
+          <button
+            onClick={() => {
+              setMinimizada((v) => !v);
+              setAlternadas([]);
+            }}
+            aria-pressed={minimizada}
+            className="btn-ghost ml-auto px-3 py-1.5 text-xs"
+          >
+            {minimizada ? '▾ Expandir todo' : '▸ Minimizar por cliente'}
+          </button>
+        )}
       </div>
 
       {cuentas.length === 0 ? (
@@ -505,23 +486,42 @@ export default function AgendaView({
           />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           {cuentas.map((g) => {
             const pendientesCuenta = g.lista.filter((x) => !hechos.includes(x.c.id)).length;
             const cerrada = pendientesCuenta === 0;
+            const porHacer = g.lista.filter((x) => !hechos.includes(x.c.id));
+            const vencidosCuenta = porHacer.filter((x) => x.dias !== null && x.dias < 0).length;
+            const p1Cuenta = porHacer.filter((x) => x.c.prioridad === 'P1').length;
+            const desplegada = minimizada === alternadas.includes(g.empresa);
             return (
               // min-w-0: sin esto el hijo del grid no baja de su ancho de contenido
               <div key={g.empresa} className="min-w-0 space-y-2">
                 {/* Cabecera de la cuenta */}
-                <div
-                  className="notch flex flex-wrap items-center justify-between gap-2 px-5 py-3"
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAlternadas((l) =>
+                      l.includes(g.empresa) ? l.filter((e) => e !== g.empresa) : [...l, g.empresa]
+                    )
+                  }
+                  aria-expanded={desplegada}
+                  title={desplegada ? 'Ocultar los contactos' : 'Ver los contactos'}
+                  className="notch flex w-full flex-wrap items-center justify-between gap-2 px-5 py-3 text-left"
                   style={{ backgroundColor: cerrada ? '#2E9E5B' : '#0A3A6B' }}
                 >
                   <div className="min-w-0">
                     <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/60">
                       Cuenta
                     </div>
-                    <div className="truncate text-sm font-semibold text-white">{g.empresa}</div>
+                    <div className="truncate text-sm font-semibold text-white">
+                      <span aria-hidden="true">{desplegada ? '▾' : '▸'}</span> {g.empresa}
+                    </div>
+                    {!desplegada && !cerrada && (
+                      <div className="tnum mt-0.5 text-xs text-white/80">
+                        {vencidosCuenta} {vencidosCuenta === 1 ? 'vencido' : 'vencidos'} · {p1Cuenta} P1
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="flex -space-x-2">
@@ -542,9 +542,10 @@ export default function AgendaView({
                       {cerrada ? '✓ al día' : `${pendientesCuenta} por contactar`}
                     </span>
                   </div>
-                </div>
+                </button>
 
                 {/* Personas de la cuenta */}
+                {desplegada && (
                 <Card className="divide-y divide-ceramica p-0">
                   {g.lista.map(({ c, tema, dias }) => {
                     const hecho = hechos.includes(c.id);
@@ -692,6 +693,7 @@ export default function AgendaView({
                     );
                   })}
                 </Card>
+                )}
               </div>
             );
           })}
