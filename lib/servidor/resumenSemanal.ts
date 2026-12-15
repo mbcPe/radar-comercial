@@ -25,7 +25,7 @@ export type EnvResumen = {
       subject: string;
       html: string;
       text: string;
-      attachments?: { disposition: 'inline'; contentId: string; filename: string; type: string; content: string }[];
+      attachments?: { disposition: 'inline'; contentId: string; filename: string; type: string; content: Uint8Array }[];
     }): Promise<unknown>;
   };
   /** Dirección remitente de un dominio verificado en Cloudflare Email Sending. */
@@ -282,7 +282,8 @@ export async function enviarResumenSemanal(env: EnvResumen): Promise<void> {
           contentId: `logo-${k}`,
           filename: `${k}.png`,
           type: 'image/png',
-          content: LOGOS[k].png,
+          // En bytes: como texto base64 la imagen llega ilegible a Outlook
+          content: Uint8Array.from(atob(LOGOS[k].png), (ch) => ch.charCodeAt(0)),
         })),
       });
       console.log(`[resumen-semanal] enviado a ${destino}`);
