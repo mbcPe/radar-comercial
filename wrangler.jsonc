@@ -25,8 +25,9 @@
   "vars": {
     // Se completan al crear la aplicación en Cloudflare Zero Trust > Access.
     // Mientras estén vacías, la app no deja pasar a nadie (falla cerrada).
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "mbc-latam.cloudflareaccess.com",
+    // App "Radar Comercial" en Zero Trust (política: correos que terminan en @mbc-latam.com)
+    "ACCESS_AUD": "388dc65e08ef4a03f929604272d7898c836f980ca8c073583852fa1d413bcd87",
     "APP_URL": "https://comercial.mbc-latam.com",
     // Remitente verificado en Resend. La clave va como secreto: wrangler secret put RESEND_API_KEY
     "RESUMEN_DESDE": "",
