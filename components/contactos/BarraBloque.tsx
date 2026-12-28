@@ -68,6 +68,8 @@ export default function BarraBloque({
   onListo: (mensaje: string) => void;
 }) {
   const supabase = createClient();
+  /** En celular los controles arrancan plegados: abiertos tapan la lista que se está marcando. */
+  const [desplegada, setDesplegada] = useState(false);
   const [prioridad, setPrioridad] = useState<string>(PRIORIDADES[0].value);
   const [area, setArea] = useState('');
   const [fecha, setFecha] = useState('');
@@ -209,14 +211,28 @@ export default function BarraBloque({
       aria-label="Acciones en bloque"
     >
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-end gap-x-5 gap-y-3">
-        <div className="flex items-center gap-3">
+        <div className="flex w-full items-center gap-3 md:w-auto">
           <span className="text-sm font-semibold text-mbc" aria-live="polite">
             {plural(n, 'seleccionado', 'seleccionados')}
           </span>
           <button onClick={onQuitar} disabled={aplicando} className="text-xs text-tinta underline hover:text-mbc">
             Quitar selección
           </button>
+          <button
+            onClick={() => setDesplegada((v) => !v)}
+            aria-expanded={desplegada}
+            aria-controls="acciones-bloque"
+            className="btn-primary ml-auto px-4 text-xs md:hidden"
+          >
+            {desplegada ? '▾ Ocultar' : '▴ Acciones'}
+          </button>
         </div>
+
+        {/* md:contents: en escritorio el contenedor no existe para el diseño, todo sigue en línea */}
+        <div
+          id="acciones-bloque"
+          className={`${desplegada ? 'flex' : 'hidden'} w-full flex-wrap items-end gap-x-5 gap-y-3 md:contents`}
+        >
 
         <div className="flex items-end gap-1.5">
           <label className="text-xs text-tinta">
@@ -286,6 +302,7 @@ export default function BarraBloque({
             Descartar
           </button>
         )}
+        </div>
       </div>
 
       {pendiente && (

@@ -257,7 +257,7 @@ export default function DashboardView({
         : 'Toda la cartera está al día';
 
   return (
-    <div className="mx-auto max-w-[1180px] p-6">
+    <div className="mx-auto max-w-[1180px] p-4 sm:p-6">
       <PageHeader
         kicker={`Radar comercial · ${hoy.toLocaleDateString('es', { month: 'long', year: 'numeric' })}`}
         titulo={titular}
@@ -306,7 +306,9 @@ export default function DashboardView({
           }))}
         />
 
-        <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {/* Se mide el panel: con poco ancho la dona va arriba y el texto debajo */}
+        <div className="@container mt-5">
+        <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
           {(Object.keys(ESTADO_META) as EstadoCartera[]).map((k) => {
             const meta = ESTADO_META[k];
             const pct = contactos.length ? Math.round((counts[k] / contactos.length) * 100) : 0;
@@ -314,7 +316,7 @@ export default function DashboardView({
               <Link
                 key={k}
                 href={`/contactos?estado=${k}`}
-                className="group flex items-center gap-3 rounded-xl p-4 transition-transform hover:-translate-y-0.5"
+                className="group flex flex-col items-center gap-2 rounded-xl p-3 text-center transition-transform hover:-translate-y-0.5 @md:flex-row @md:gap-3 @md:p-4 @md:text-left"
                 style={{ backgroundColor: meta.soft }}
               >
                 <Donut porcentaje={pct} color={meta.color} size={64} grosor={8} centro={`${pct}%`} />
@@ -331,6 +333,7 @@ export default function DashboardView({
               </Link>
             );
           })}
+        </div>
         </div>
       </Panel>
 
@@ -361,14 +364,14 @@ export default function DashboardView({
               const diasCumple = diasHastaCumple(c.cumple);
 
               return (
-                <li key={c.id} className="py-3 first:pt-0 last:pb-0">
+                <li key={c.id} className="@container py-3 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center gap-3">
                     {/* Check: registra el contacto pidiendo el medio */}
                     <button
                       onClick={() => setMedioAbierto(abierto ? null : c.id)}
                       disabled={hecho || !onMarcarContactado || guardando === c.id}
                       title={hecho ? 'Contacto registrado' : 'Marcar como contactado'}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-default"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-default md:h-7 md:w-7"
                       style={{
                         borderColor: hecho ? '#2E9E5B' : abierto ? '#1F6FEB' : meta.color,
                         backgroundColor: hecho ? '#2E9E5B' : 'transparent',
@@ -403,22 +406,24 @@ export default function DashboardView({
 
                     {mgr && <Avatar iniciales={mgr.iniciales} nombre={mgr.nombre} size={28} />}
                     {!hecho && (
+                    <div className="flex w-full gap-2 @xl:w-auto @xl:gap-3">
                       <Link
                         href={`/plantillas?contacto=${c.id}&situacion=${situacionSugerida(c)}`}
-                        className="btn-ghost px-3 py-2 text-xs"
+                        className="btn-ghost flex-1 whitespace-nowrap px-3 py-2 text-xs @xl:flex-none"
                         title="Abrir la plantilla que corresponde a este contacto"
                       >
                         ✍ Redactar
                       </Link>
-                    )}
-                    {onRegistrarAccion && !hecho && (
-                      <button
-                        onClick={() => onRegistrarAccion(c)}
-                        className="btn-ghost px-3 py-2 text-xs"
-                        title="Registrar con resultado y próximos pasos"
-                      >
-                        Registrar detalle
-                      </button>
+                      {onRegistrarAccion && (
+                        <button
+                          onClick={() => onRegistrarAccion(c)}
+                          className="btn-ghost flex-1 whitespace-nowrap px-3 py-2 text-xs @xl:flex-none"
+                          title="Registrar con resultado y próximos pasos"
+                        >
+                          Registrar detalle
+                        </button>
+                      )}
+                    </div>
                     )}
                   </div>
 

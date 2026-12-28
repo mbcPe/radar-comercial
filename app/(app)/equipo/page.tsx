@@ -194,7 +194,7 @@ export default function EquipoPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <h2 className="text-lg font-medium text-mbc mb-1">Equipo</h2>
       <p className="text-sm text-tinta mb-6">Performance del equipo comercial</p>
 

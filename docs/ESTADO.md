@@ -309,3 +309,11 @@ Probado: cron disparado en local con `wrangler dev --test-scheduled` → log "no
 **Para activarlo** (acción de Nelson): cuenta en Resend + verificar dominio mbc-latam.com (registros DNS en Cloudflare),
 `npx wrangler secret put RESEND_API_KEY`, poner `RESUMEN_DESDE` en wrangler.jsonc y, para el piloto, `RESUMEN_SOLO_A`
 con su propio correo. Luego `npm run cf:deploy`.
+
+## Responsive en celular (2026-12-28)
+Causa raíz: en "Esta semana" los botones de la fila eran `shrink-0` y dejaban ~40px al nombre y al tema sugerido.
+Las filas de agenda y del dashboard ahora miden la **tarjeta** (`@container`), no la pantalla: si es angosta, los botones
+bajan a su propia fila. Barra superior de 56px en móvil ("Salir" pasa al menú), filtros en tira deslizable (`.tira`),
+"Agrupar por cliente" también en la lista móvil y `BarraBloque` plegada por defecto en móvil.
+Verificado en modo demo: 9 rutas a 320/360/412/768/1280 px sin scroll horizontal. Sin probar en un teléfono real.
+Pendiente: contraste bajo de los chips naranja y cian (texto vivo sobre su propio tinte).

@@ -215,6 +215,15 @@ export default function ContactosPage() {
   });
 
   // La selección solo puede contener lo que se ve: al cambiar filtros o alcance se quita el resto
+  /** Orden de las filas; con "Agrupar por cliente" van juntas las de cada empresa y área. */
+  const enFilas = agruparCliente
+    ? [...ordenados].sort(
+        (a, b) =>
+          (a.empresa || '~').localeCompare(b.empresa || '~', 'es', { sensitivity: 'base' }) ||
+          compararArea(a, b)
+      )
+    : ordenados;
+
   const idsVisibles = new Set(ordenados.map((c) => c.id));
   if ([...seleccion].some((id) => !idsVisibles.has(id))) {
     setSeleccion(new Set([...seleccion].filter((id) => idsVisibles.has(id))));
@@ -262,21 +271,21 @@ export default function ContactosPage() {
       <p className="text-sm text-tinta mb-6">Tu cartera completa</p>
 
       {/* Toolbar de filtros */}
-      <div className="bg-white border border-ceramica-300 rounded-xl p-3 mb-4 flex flex-wrap items-center gap-2">
+      <div className="bg-white border border-ceramica-300 rounded-xl p-3 mb-4 grid grid-cols-2 items-center gap-2 md:flex md:flex-wrap">
         <input
           type="text"
           placeholder="🔍 Buscar por nombre o empresa..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          className="flex-1 min-w-[220px] px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc focus:outline-none focus:ring-2"
+          className="col-span-2 min-h-10 min-w-0 md:min-h-0 md:min-w-[220px] md:flex-1 px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc focus:outline-none focus:ring-2"
         />
 
         <select
           value={filtroPrioridad}
           onChange={(e) => setFiltroPrioridad(e.target.value)}
-          className="px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
+          className="min-w-0 px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
         >
-          <option value="todos">Todas las prioridades</option>
+          <option value="todos">Prioridad: todas</option>
           <option value="P1">P1 · 30 días</option>
           <option value="P2">P2 · 60 días</option>
           <option value="P3">P3 · 75 días</option>
@@ -285,7 +294,7 @@ export default function ContactosPage() {
         <select
           value={filtroPais}
           onChange={(e) => setFiltroPais(e.target.value)}
-          className="px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
+          className="min-w-0 px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
         >
           <option value="todos">Todos los países</option>
           {paisesUnicos.map(p => (
@@ -296,7 +305,7 @@ export default function ContactosPage() {
         <select
           value={filtroManager}
           onChange={(e) => setFiltroManager(e.target.value)}
-          className="px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
+          className="col-span-2 min-w-0 px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
         >
           <option value="todos">Todos los managers</option>
           {Object.values(managers).map(m => (
@@ -305,7 +314,7 @@ export default function ContactosPage() {
         </select>
 
         {/* Semáforo como filtro rápido (lo enlaza el radar) */}
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="tira col-span-2 -mx-3 items-center px-3 py-0.5 md:mx-0 md:flex-wrap md:gap-1 md:p-0">
           {([
             ['todos', 'Todos', '#0A3A6B'],
             ['rezagado', 'Rezagados', '#1F6FEB'],
@@ -337,7 +346,7 @@ export default function ContactosPage() {
         {hayFiltrosActivos && (
           <button
             onClick={limpiarFiltros}
-            className="text-xs text-tinta hover:text-mbc underline px-2"
+            className="col-span-2 justify-self-start text-xs text-tinta hover:text-mbc underline px-2"
           >
             Limpiar filtros
           </button>
@@ -345,7 +354,7 @@ export default function ContactosPage() {
 
         <button
           onClick={() => setModalNuevoAbierto(true)}
-          className="ml-auto text-xs px-3 py-1.5 text-white rounded-md font-medium hover:opacity-90"
+          className="md:ml-auto text-xs px-3 py-1.5 text-white rounded-md font-medium hover:opacity-90"
           style={{ backgroundColor: '#0A3A6B' }}
         >
           + Nuevo contacto
@@ -431,14 +440,7 @@ export default function ContactosPage() {
                 </tr>
               </thead>
               <tbody>
-                {(agruparCliente
-                  ? [...ordenados].sort(
-                      (a, b) =>
-                        (a.empresa || '~').localeCompare(b.empresa || '~', 'es', { sensitivity: 'base' }) ||
-                        compararArea(a, b)
-                    )
-                  : ordenados
-                ).map((c, i, filas) => {
+                {enFilas.map((c, i, filas) => {
                   const cat = categoriaContacto(c);
                   const colors = ESTADOS[cat];
                   const mgr = managers[c.manager_id];
@@ -648,14 +650,52 @@ export default function ContactosPage() {
         {/* En móvil la tabla de 11 columnas es ilegible: se muestra como tarjetas */}
         {ordenados.length > 0 && (
           <div className="divide-y divide-ceramica md:hidden">
-            {ordenados.map((c) => {
+            {enFilas.map((c, i) => {
               const cat = categoriaContacto(c);
               const colors = ESTADOS[cat];
               const mgr = managers[c.manager_id];
               const dCumple = diasHastaCumple(c.cumple);
+              const empresa = c.empresa || 'Sin empresa';
+              const abreGrupo =
+                agruparCliente && (i === 0 || (enFilas[i - 1].empresa || 'Sin empresa') !== empresa);
+              const delCliente = agruparCliente
+                ? enFilas.filter((x) => (x.empresa || 'Sin empresa') === empresa)
+                : [];
+              const delArea = delCliente.filter((x) => areaDe(x) === areaDe(c));
+              const abreArea =
+                tieneSubgrupos(delCliente) && (abreGrupo || areaDe(enFilas[i - 1]) !== areaDe(c));
 
               return (
-                <div key={c.id} className="p-4">
+                <Fragment key={c.id}>
+                {/* Mismos encabezados de cliente y área que la tabla de escritorio */}
+                {abreGrupo && (
+                  <label className="flex min-h-10 items-center gap-3 bg-acento-100 px-4 py-2 text-xs font-semibold text-mbc">
+                    <Casilla
+                      {...estadoGrupo(delCliente)}
+                      onChange={(on) => marcar(delCliente.map((x) => x.id), on)}
+                      label={`Marcar los contactos de ${empresa}`}
+                    />
+                    <span className="min-w-0">
+                      {empresa}{' '}
+                      <span className="font-normal text-tinta/70">
+                        · {delCliente.length} {delCliente.length === 1 ? 'contacto' : 'contactos'}
+                      </span>
+                    </span>
+                  </label>
+                )}
+                {abreArea && (
+                  <label className="flex min-h-10 items-center gap-3 bg-ceramica py-2 pl-8 pr-4 text-xs font-medium text-mbc">
+                    <Casilla
+                      {...estadoGrupo(delArea)}
+                      onChange={(on) => marcar(delArea.map((x) => x.id), on)}
+                      label={`Marcar los contactos del área ${areaDe(c)} de ${empresa}`}
+                    />
+                    <span className="min-w-0">
+                      {areaDe(c)} <span className="font-normal text-tinta/70">· {delArea.length}</span>
+                    </span>
+                  </label>
+                )}
+                <div className="p-4">
                   <div className="flex items-start gap-3">
                     <label className="-m-2 flex h-10 w-10 shrink-0 items-center justify-center">
                       <Casilla
@@ -664,21 +704,21 @@ export default function ContactosPage() {
                         label={`Marcar a ${c.nombre}`}
                       />
                     </label>
-                    <div className="min-w-0 flex-1">
-                      <button
-                        onClick={() => router.push(`/contactos/${c.id}`)}
-                        className="block w-full truncate text-left text-sm font-semibold text-mbc"
-                      >
+                    <button
+                      onClick={() => router.push(`/contactos/${c.id}`)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <span className="block truncate text-sm font-semibold text-mbc">
                         {c.nombre}
                         {dCumple !== null && dCumple <= 30 && (
                           <span className="ml-1.5 text-xs">🎂</span>
                         )}
-                      </button>
-                      <div className="truncate text-xs text-tinta/70">
+                      </span>
+                      <span className="block truncate text-xs text-tinta/70">
                         {c.empresa}
                         {c.cargo ? ` · ${c.cargo}` : ''}
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                     {mgr && (
                       <span
                         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
@@ -738,6 +778,7 @@ export default function ContactosPage() {
                     </button>
                   </div>
                 </div>
+                </Fragment>
               );
             })}
           </div>

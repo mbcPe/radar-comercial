@@ -234,7 +234,7 @@ export default function AgendaView({
     const abierto = medioAbierto === c.id;
 
     return (
-      <div className="mx-auto max-w-lg p-6">
+      <div className="mx-auto max-w-lg p-4 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <span className="kicker">
             {hechosCuenta + 1} de {total}
@@ -348,8 +348,8 @@ export default function AgendaView({
               </div>
               {onDescartar &&
                 (porDescartar === c.id ? (
-                  <div className="flex items-center justify-center gap-3 pt-1">
-                    <span className="text-xs text-tinta/70">¿No contactar más a esta persona?</span>
+                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-1">
+                    <span className="w-full text-xs text-tinta/70 sm:w-auto">¿No contactar más a esta persona?</span>
                     <button
                       onClick={() => void descartar(c)}
                       disabled={guardando === c.id}
@@ -387,7 +387,7 @@ export default function AgendaView({
   }
 
   return (
-    <div className="mx-auto max-w-[1180px] p-6">
+    <div className="mx-auto max-w-[1180px] p-4 sm:p-6">
       <PageHeader
         kicker={`Semana del ${new Date().toLocaleDateString('es', { day: '2-digit', month: 'long' })}`}
         titulo={
@@ -433,8 +433,9 @@ export default function AgendaView({
         </div>
       </Card>
 
-      {/* Filtro por temática */}
-      <div className="mb-5 flex flex-wrap gap-2">
+      {/* Filtro por temática: en celular, una sola fila que se desliza */}
+      <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-start">
+        <div className="tira -mx-4 px-4 py-0.5 sm:-mx-6 sm:px-6 md:mx-0 md:flex-1 md:flex-wrap md:p-0">
         <button
           onClick={() => setFiltroTema('todas')}
           className="chip"
@@ -463,6 +464,7 @@ export default function AgendaView({
             </button>
           );
         })}
+        </div>
         {cuentas.length > 0 && (
           <button
             onClick={() => {
@@ -470,7 +472,7 @@ export default function AgendaView({
               setAlternadas([]);
             }}
             aria-pressed={minimizada}
-            className="btn-ghost ml-auto px-3 py-1.5 text-xs"
+            className="btn-ghost shrink-0 self-end px-3 py-1.5 text-xs md:self-auto"
           >
             {minimizada ? '▾ Expandir todo' : '▸ Minimizar por cliente'}
           </button>
@@ -568,8 +570,10 @@ export default function AgendaView({
                           </span>
                         </div>
                       )}
-                      <div className="p-4">
-                        <div className="flex items-start gap-3">
+                      {/* Se mide la tarjeta, no la pantalla: si es angosta, los botones bajan
+                          a su propia fila y dejan el ancho al nombre y al tema sugerido */}
+                      <div className="@container p-4">
+                        <div className="flex flex-wrap items-start gap-3 @md:flex-nowrap">
                           {/* Temática como marca visual de la fila */}
                           <span
                             className="notch-sm flex h-11 w-11 shrink-0 items-center justify-center text-lg"
@@ -583,7 +587,7 @@ export default function AgendaView({
                             <Link
                               href={`/contactos/${c.id}`}
                               className={cx(
-                                'block truncate text-sm font-semibold hover:text-acento',
+                                'block text-sm font-semibold hover:text-acento @md:truncate',
                                 hecho ? 'text-tinta/40 line-through' : 'text-mbc'
                               )}
                             >
@@ -624,31 +628,31 @@ export default function AgendaView({
                           </div>
 
                           {!hecho && porDescartar === c.id && (
-                            <div className="flex shrink-0 items-center gap-2">
-                              <span className="text-xs text-tinta/70">¿No contactar más?</span>
+                            <div className="flex w-full flex-wrap items-center gap-2 @md:w-auto @md:shrink-0 @md:flex-nowrap">
+                              <span className="w-full text-xs text-tinta/70 @md:w-auto">¿No contactar más?</span>
                               <button
                                 onClick={() => void descartar(c)}
                                 disabled={guardando === c.id}
-                                className="btn-primary px-3 py-2 text-xs"
+                                className="btn-primary flex-1 px-3 py-2 text-xs @md:flex-none"
                                 style={{ backgroundColor: '#D64545' }}
                               >
                                 {guardando === c.id ? '…' : 'Sí, descartar'}
                               </button>
                               <button
                                 onClick={() => setPorDescartar(null)}
-                                className="text-xs text-tinta/60 hover:underline"
+                                className="flex-1 text-xs text-tinta/60 hover:underline @md:flex-none"
                               >
                                 Cancelar
                               </button>
                             </div>
                           )}
                           {!hecho && porDescartar !== c.id && (
-                            <div className="flex shrink-0 items-center gap-2">
+                            <div className="flex w-full items-center gap-2 @md:w-auto @md:shrink-0">
                               {onDescartar && (
                                 <button
                                   onClick={() => setPorDescartar(c.id)}
                                   title="Sacar de la agenda: se archiva y conserva su historial"
-                                  className="btn-ghost px-3 py-2 text-xs"
+                                  className="btn-ghost flex-1 px-3 py-2 text-xs @md:flex-none"
                                 >
                                   Descartar
                                 </button>
@@ -656,7 +660,7 @@ export default function AgendaView({
                               <button
                                 onClick={() => setMedioAbierto(abierto ? null : c.id)}
                                 disabled={!onMarcarContactado || guardando === c.id}
-                                className="btn-primary px-3 py-2 text-xs"
+                                className="btn-primary flex-[2] px-3 py-2 text-xs @md:flex-none"
                               >
                                 {guardando === c.id ? '…' : 'Contactado'}
                               </button>

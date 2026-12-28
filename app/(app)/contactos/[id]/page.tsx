@@ -326,7 +326,7 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
         </h1>
       </header>
 
-      <main className="p-6 max-w-6xl mx-auto">
+      <main className="p-4 sm:p-6 max-w-6xl mx-auto">
         {/* Botón volver */}
         <button
           onClick={() => router.push('/')}
@@ -412,7 +412,7 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
                 {contacto.email && (
                   <div className="flex items-center gap-2 px-3 py-2 bg-ceramica border border-ceramica-300 rounded-md mb-2 text-sm">
                     <span className="text-tinta">✉</span>
-                    <span className="flex-1 text-mbc font-medium">{contacto.email}</span>
+                    <span className="min-w-0 flex-1 break-all text-mbc font-medium">{contacto.email}</span>
                     <button
                       onClick={() => copiarAlPortapapeles(contacto.email!, 'email')}
                       className="text-xs px-3 py-1 rounded font-medium transition-all"
@@ -429,7 +429,7 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
                 {contacto.telefono && (
                   <div className="flex items-center gap-2 px-3 py-2 bg-ceramica border border-ceramica-300 rounded-md text-sm">
                     <span className="text-tinta">☎</span>
-                    <span className="flex-1 text-mbc font-medium">{contacto.telefono}</span>
+                    <span className="min-w-0 flex-1 text-mbc font-medium">{contacto.telefono}</span>
                     <button
                       onClick={() => copiarAlPortapapeles(contacto.telefono!, 'telefono')}
                       className="text-xs px-3 py-1 rounded font-medium transition-all"

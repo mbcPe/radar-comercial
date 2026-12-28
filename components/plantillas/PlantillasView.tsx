@@ -147,14 +147,14 @@ export default function PlantillasView({
   const esPersonalizada = Boolean(personalizadas[`${seleccionada.id}:${canal}`]);
 
   return (
-    <div className="mx-auto max-w-[1180px] p-6">
+    <div className="mx-auto max-w-[1180px] p-4 sm:p-6">
       <PageHeader
         kicker="Buenas prácticas de contacto"
         titulo="Qué decir en cada tipo de contacto"
         bajada="Plantillas de WhatsApp y correo con el formato Minsait. Elige la situación, completa el contexto y envía."
       />
 
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <div className="grid gap-4 *:min-w-0 lg:grid-cols-[320px_1fr]">
         {/* Catálogo de situaciones */}
         <div className="space-y-2">
           <div className="kicker mb-1">Tipo de contacto</div>

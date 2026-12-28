@@ -203,6 +203,28 @@
     background-color: var(--color-acento-100);
   }
 
+  /* Los enlaces con aspecto de botón también deben medir 40px en táctil */
+  @media (max-width: 767px) {
+    a.btn-primary,
+    a.btn-ghost {
+      min-height: 40px;
+    }
+  }
+
+  /* Tira de filtros que se desliza con el dedo, sin barra de scroll a la vista */
+  .tira {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tira::-webkit-scrollbar {
+    display: none;
+  }
+  .tira > * {
+    flex-shrink: 0;
+  }
+
   .field {
     width: 100%;
     background-color: #fff;

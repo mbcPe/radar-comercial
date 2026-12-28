@@ -249,7 +249,7 @@ export default function TimelineView({
   const compartidos = grupos.filter((g) => g.autores.length > 1).length;
 
   return (
-    <div className="mx-auto max-w-[1180px] p-6">
+    <div className="mx-auto max-w-[1180px] p-4 sm:p-6">
       <PageHeader
         kicker="Historia de la relación"
         titulo={titulo}
@@ -483,7 +483,7 @@ export default function TimelineView({
                       if (!a) {
                         return (
                           <p className="text-xs text-arena">
-                            Pasa el cursor por un hito para ver el detalle.
+                            Toca un hito o pasa el cursor para ver el detalle.
                           </p>
                         );
                       }

@@ -127,7 +127,7 @@ export default function ProyectosPage() {
   const contactosOro = ranking.filter(r => r.count >= 2).length;
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <h2 className="text-lg font-medium text-mbc mb-1">Proyectos ganados</h2>
       <p className="text-sm text-tinta mb-6">Negocio cerrado del equipo</p>
 

@@ -260,11 +260,11 @@ export default function ActividadesPage() {
       </div>
 
       {/* Filtros */}
-      <div className="bg-white border border-ceramica-300 rounded-xl p-3 mb-4 flex flex-wrap items-center gap-2">
+      <div className="bg-white border border-ceramica-300 rounded-xl p-3 mb-4 grid grid-cols-2 items-center gap-2 md:flex md:flex-wrap">
         <select
           value={filtroTipo}
           onChange={(e) => setFiltroTipo(e.target.value)}
-          className="px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
+          className="min-w-0 px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
         >
           <option value="todos">Todos los tipos</option>
           {TIPOS_ACCION.map(t => <option key={t} value={t}>{t}</option>)}
@@ -274,7 +274,7 @@ export default function ActividadesPage() {
           <select
             value={filtroAutor}
             onChange={(e) => setFiltroAutor(e.target.value)}
-            className="px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
+            className="min-w-0 px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
           >
             <option value="todos">Todos los autores</option>
             {autoresUnicos.map(a => (
@@ -286,7 +286,7 @@ export default function ActividadesPage() {
         <select
           value={filtroPasos}
           onChange={(e) => setFiltroPasos(e.target.value as typeof filtroPasos)}
-          className="px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
+          className="col-span-2 min-w-0 px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
           aria-label="Próximos pasos"
         >
           <option value="todos">Todos los próximos pasos</option>
@@ -297,13 +297,13 @@ export default function ActividadesPage() {
         {hayFiltros && (
           <button
             onClick={limpiarFiltros}
-            className="text-xs text-tinta hover:text-mbc underline px-2"
+            className="justify-self-start text-xs text-tinta hover:text-mbc underline px-2"
           >
             Limpiar filtros
           </button>
         )}
 
-        <span className="ml-auto text-xs text-arena">
+        <span className="col-start-2 justify-self-end text-xs text-arena md:ml-auto">
           {filtradas.length} de {actividades.length}
         </span>
       </div>

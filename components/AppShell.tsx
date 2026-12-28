@@ -223,11 +223,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen min-h-[100dvh] flex-col bg-ceramica">
       {/* Topbar Pruno: la barra de marca de los decks */}
-      <header className="bg-mbc px-4 py-2.5 flex items-center justify-between sticky top-0 z-40">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="bg-mbc h-14 px-3 md:h-auto md:px-4 md:py-2.5 flex items-center justify-between gap-2 sticky top-0 z-40">
+        <div className="flex items-center gap-2 md:gap-3 min-w-0">
           <button
             onClick={() => setSidebarColapsada(!sidebarColapsada)}
-            className="w-8 h-8 flex items-center justify-center rounded-md text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+            className="w-10 h-10 md:w-8 md:h-8 flex shrink-0 items-center justify-center rounded-md text-white/80 hover:bg-white/10 hover:text-white transition-colors"
             title="Mostrar/ocultar menú"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -236,7 +236,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           <div className="flex items-center gap-2.5 min-w-0">
             <LogoMBC invertido />
-            <span className="text-sm font-semibold tracking-tight text-white truncate">
+            {/* En celular basta el logotipo: el nombre salía cortado ("Radar …") */}
+            <span className="hidden sm:inline text-sm font-semibold tracking-tight text-white truncate">
               Radar Comercial
             </span>
             <span className="hidden md:inline text-[10px] font-semibold uppercase tracking-[0.14em] text-white/50">
@@ -250,14 +251,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex shrink-0 items-center gap-2 md:gap-3 text-sm">
           {/* Alcance de la vista: mi cartera vs. la del equipo */}
           <div className="inline-flex rounded-lg bg-white/10 p-0.5">
             {(['propia', 'total'] as const).map((s) => (
               <button
                 key={s}
                 onClick={() => setScope(s)}
-                className="rounded-md px-3 py-1 text-xs font-semibold transition-colors"
+                className="whitespace-nowrap rounded-md px-2.5 md:px-3 py-1 text-xs font-semibold transition-colors"
                 style={{
                   backgroundColor: scope === s ? '#1F6FEB' : 'transparent',
                   color: scope === s ? '#fff' : 'rgba(255,255,255,.7)',
@@ -276,7 +277,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <button
             onClick={handleLogout}
-            className="text-xs text-white/60 hover:text-white transition-colors"
+            className="hidden md:inline text-xs text-white/60 hover:text-white transition-colors"
             title="Cerrar sesión"
           >
             Salir
@@ -286,20 +287,26 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Aviso de cadencia al entrar */}
       {pendientes > 0 && avisoVisible && (
-        <div className="flex flex-wrap items-center justify-center gap-3 bg-acento px-4 py-2 text-center text-xs text-white">
+        <div
+          className={cx(
+            'items-center justify-between gap-3 bg-acento px-4 py-2 text-xs text-white md:flex md:justify-center',
+            // En celular sobra en la propia agenda: el titular ya dice lo mismo
+            pathname === '/' ? 'hidden' : 'flex'
+          )}
+        >
           <span>
             Tienes <span className="font-bold">{pendientes}</span>{' '}
             {pendientes === 1 ? 'contacto que tocar' : 'contactos que tocar'} esta semana
           </span>
           <button
             onClick={() => router.push('/')}
-            className="rounded-full bg-white/20 px-3 py-1 font-semibold hover:bg-white/30"
+            className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-white/20 px-3 py-1 font-semibold hover:bg-white/30 md:ml-0"
           >
             Ver la agenda
           </button>
           <button
             onClick={() => setAvisoVisible(false)}
-            className="text-white/70 hover:text-white"
+            className="shrink-0 px-2 text-white/70 hover:text-white md:px-0"
             aria-label="Cerrar aviso"
           >
             ✕
@@ -319,7 +326,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
         {/* Sidebar */}
         <aside
-          className="bg-mbc-900 transition-all duration-200 overflow-hidden flex-shrink-0 fixed bottom-0 left-0 top-[52px] z-50 md:static md:top-auto md:z-auto"
+          className="bg-mbc-900 transition-all duration-200 overflow-x-hidden overflow-y-auto flex-shrink-0 fixed bottom-0 left-0 top-14 z-50 md:static md:top-auto md:z-auto"
           style={{ width: sidebarColapsada ? '0px' : '208px' }}
         >
           <nav className="p-3 space-y-1">
@@ -357,6 +364,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+          {/* En celular "Salir" vive aquí para no apretar la barra superior */}
+          <div className="mx-3 flex items-center justify-between gap-2 border-t border-white/10 py-2 pl-3 md:hidden">
+            <span className="min-w-0 truncate text-xs text-white/60">{user?.nombre}</span>
+            <button
+              onClick={handleLogout}
+              className="shrink-0 px-3 text-sm font-medium text-white/80 hover:text-white"
+            >
+              Salir
+            </button>
+          </div>
         </aside>
 
         {/* Contenido principal */}
