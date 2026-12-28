@@ -21,8 +21,8 @@
   /* Neutros fríos, para acompañar al marino */
   --color-ceramica: #edf1f6;
   --color-ceramica-300: #d6dee8;
-  /* Gris secundario que pasa AA sobre blanco (4.6:1) */
-  --color-arena: #7c8899;
+  /* Gris secundario: 5.8:1 sobre blanco y 5.1:1 sobre cerámica (AA) */
+  --color-arena: #5b6675;
   --color-tinta: #2b3440;
   --color-petroleo: #1a3b47;
 
@@ -75,8 +75,8 @@
     border-radius: 4px;
   }
 
-  /* En pantalla táctil ningún control baja de 40px de alto */
-  @media (max-width: 767px) {
+  /* En pantalla táctil ningún control baja de 40px de alto (también en plegables y tabletas) */
+  @media (max-width: 767px), (pointer: coarse) {
     button,
     [role='button'],
     select,
@@ -242,5 +242,28 @@
     outline: none;
     border-color: var(--color-acento);
     box-shadow: 0 0 0 3px var(--color-acento-200);
+  }
+}
+
+/* Safari de iPhone acerca la pantalla al tocar un campo con letra menor a 16px.
+   Va fuera de las capas para ganarle a text-sm / text-xs. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* Con la letra más grande, el texto de los filtros necesita ese margen */
+  select {
+    padding-left: 10px;
+    padding-right: 4px;
+  }
+
+  /* Casillas más fáciles de acertar con el dedo */
+  input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
   }
 }

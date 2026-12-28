@@ -7,6 +7,7 @@
 
 // @ts-ignore: lo genera `opennextjs-cloudflare build`
 import app from './.open-next/worker.js';
+import { reactivarPausasVencidas } from './lib/servidor/pausas';
 import { enviarResumenSemanal } from './lib/servidor/resumenSemanal';
 
 // @ts-ignore: Durable Objects que el bundle de OpenNext espera ver exportados
@@ -15,6 +16,6 @@ export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from './.open-nex
 export default {
   fetch: app.fetch,
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(enviarResumenSemanal(env));
+    ctx.waitUntil(reactivarPausasVencidas(env.DB).then(() => enviarResumenSemanal(env)));
   },
 };

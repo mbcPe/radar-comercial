@@ -7,6 +7,7 @@ import ModalPausar from '@/components/ModalPausar';
 import ModalRegistrarAccion, { type ActividadEditable } from '@/components/ModalRegistrarAccion';
 import ModalProyecto from '@/components/ModalProyecto';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
+import AccionesContacto from '@/components/contactos/AccionesContacto';
 import { diasHasta, formatearCumple, formatearFecha, leerFecha } from '@/lib/cartera';
 import { MODO_DEMO } from '@/lib/modoDemo';
 import { ACTIVIDADES, CONTACTOS, MANAGERS, MANAGERS_LISTA, PROYECTOS } from '@/lib/demoData';
@@ -443,6 +444,12 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
                     </button>
                   </div>
                 )}
+                <AccionesContacto
+                  nombre={contacto.nombre}
+                  telefono={contacto.telefono}
+                  email={contacto.email}
+                  className="mt-3"
+                />
               </div>
             )}
 
@@ -527,7 +534,7 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
                     <div key={p.id} className="border border-ceramica-300 rounded-md p-3">
                       <div className="flex justify-between items-start">
                         <div className="font-medium text-sm text-mbc">{p.nombre}</div>
-                        <div className="font-medium text-sm" style={{ color: '#2E9E5B' }}>{formatearMonto(p.monto)}</div>
+                        <div className="font-medium text-sm" style={{ color: '#1E6B3C' }}>{formatearMonto(p.monto)}</div>
                       </div>
                       <div className="text-xs text-arena mt-1">Cerrado {formatearFecha(p.fecha_cierre)}</div>
                     </div>

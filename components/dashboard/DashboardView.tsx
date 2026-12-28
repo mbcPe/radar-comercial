@@ -32,6 +32,8 @@ export type Contacto = {
   area?: string | null;
   cargo: string | null;
   prioridad: string;
+  /** Fecha del último contacto registrado; la agenda la usa para el avance semanal. */
+  last_touch?: string | null;
   next_touch: string | null;
   estado: string;
   pausa_hasta: string | null;
@@ -40,6 +42,8 @@ export type Contacto = {
   pais: string | null;
   /** Fecha de cumpleaños (columna `cumple`). El año no importa. */
   cumple?: string | null;
+  email?: string | null;
+  telefono?: string | null;
 };
 
 export type Actividad = {
@@ -390,7 +394,7 @@ export default function DashboardView({
                         className={cxLinea(hecho)}
                       >
                         {c.nombre}
-                        <span className="font-normal text-tinta/60"> · {c.empresa}</span>
+                        <span className="font-normal text-tinta/75"> · {c.empresa}</span>
                       </Link>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
                         <Chip color={hecho ? 'aldia' : cat}>
@@ -443,7 +447,7 @@ export default function DashboardView({
                           </button>
                         ))}
                       </div>
-                      <p className="mt-2 text-[11px] text-tinta/60">
+                      <p className="mt-2 text-[11px] text-tinta/75">
                         Se registra la actividad con fecha de hoy y se recalcula el próximo contacto
                         según la prioridad {c.prioridad}.
                       </p>
@@ -479,7 +483,7 @@ export default function DashboardView({
                   >
                     {c.nombre}
                   </Link>
-                  <div className="truncate text-xs text-tinta/60">{c.empresa}</div>
+                  <div className="truncate text-xs text-tinta/75">{c.empresa}</div>
                 </div>
                 <span
                   className="chip"
@@ -503,7 +507,7 @@ export default function DashboardView({
             datos={meses.map((m) => ({ ...m, color: '#0A3A6B' }))}
             alto={190}
           />
-          <p className="mt-3 text-xs text-tinta/60">
+          <p className="mt-3 text-xs text-tinta/75">
             Datos reales de la tabla <code>actividades</code>, últimos 6 meses.
           </p>
         </Panel>
@@ -517,7 +521,7 @@ export default function DashboardView({
                 <li key={tipo}>
                   <div className="mb-1 flex items-baseline justify-between text-xs">
                     <span className="font-medium text-mbc">{tipo}</span>
-                    <span className="tnum text-tinta/60">{n}</span>
+                    <span className="tnum text-tinta/75">{n}</span>
                   </div>
                   <Progress
                     porcentaje={(n / maxCanal) * 100}
@@ -540,7 +544,7 @@ export default function DashboardView({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="text-sm font-medium text-mbc">{m.nombre}</span>
-                    <span className="text-xs text-tinta/60">
+                    <span className="text-xs text-tinta/75">
                       {total} contactos ·{' '}
                       <span style={{ color: rezagados ? '#1F6FEB' : '#2E9E5B' }}>
                         {rezagados} rezagados
@@ -568,19 +572,19 @@ export default function DashboardView({
           <div className="tnum mt-2 text-3xl font-semibold text-mbc">
             {actividadesPeriodo.length}
           </div>
-          <div className="mt-1 text-xs text-tinta/60">en el período filtrado</div>
+          <div className="mt-1 text-xs text-tinta/75">en el período filtrado</div>
         </Card>
         <Card className="p-4">
           <div className="kicker">Proyectos ganados</div>
           <div className="tnum mt-2 text-3xl font-semibold text-mbc">{proyectos.length}</div>
-          <div className="mt-1 text-xs text-tinta/60">cerrados este mes</div>
+          <div className="mt-1 text-xs text-tinta/75">cerrados este mes</div>
         </Card>
         <Card className="col-span-2 p-4 md:col-span-1">
           <div className="kicker">Monto cerrado</div>
-          <div className="tnum mt-2 text-3xl font-semibold" style={{ color: '#2E9E5B' }}>
+          <div className="tnum mt-2 text-3xl font-semibold" style={{ color: '#1E6B3C' }}>
             {money(cerrado)}
           </div>
-          <div className="mt-1 text-xs text-tinta/60">revenue del mes</div>
+          <div className="mt-1 text-xs text-tinta/75">revenue del mes</div>
         </Card>
       </div>
 

@@ -140,7 +140,7 @@ export default function ProyectosPage() {
         </div>
         <div className="bg-ceramica border border-ceramica-300 rounded-md p-3">
           <div className="text-[10px] font-medium text-tinta uppercase tracking-wide mb-1">Monto cerrado</div>
-          <div className="text-2xl font-medium" style={{ color: '#2E9E5B' }}>{formatearMonto(totalMonto)}</div>
+          <div className="text-2xl font-medium" style={{ color: '#1E6B3C' }}>{formatearMonto(totalMonto)}</div>
           <div className="text-xs text-arena mt-0.5">acumulado</div>
         </div>
         <div className="bg-ceramica border border-ceramica-300 rounded-md p-3">
@@ -150,7 +150,7 @@ export default function ProyectosPage() {
         </div>
         <div className="bg-ceramica border border-ceramica-300 rounded-md p-3">
           <div className="text-[10px] font-medium text-tinta uppercase tracking-wide mb-1">De oro</div>
-          <div className="text-2xl font-medium" style={{ color: '#E58413' }}>{contactosOro}</div>
+          <div className="text-2xl font-medium" style={{ color: '#9A5400' }}>{contactosOro}</div>
           <div className="text-xs text-arena mt-0.5">contactos con 2+</div>
         </div>
       </div>
@@ -212,7 +212,7 @@ export default function ProyectosPage() {
                   <div key={p.id} className="border border-ceramica-300 rounded-md p-3">
                     <div className="flex justify-between items-start gap-2">
                       <div className="font-medium text-sm text-mbc">{p.nombre}</div>
-                      <div className="font-medium text-sm" style={{ color: '#2E9E5B' }}>
+                      <div className="font-medium text-sm" style={{ color: '#1E6B3C' }}>
                         {formatearMonto(p.monto || 0)}
                       </div>
                     </div>

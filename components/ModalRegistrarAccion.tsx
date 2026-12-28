@@ -406,11 +406,12 @@ export default function ModalRegistrarAccion({
           </div>
         )}
 
-        <div className="flex flex-wrap justify-end gap-2 mt-6 pt-4 border-t border-ceramica-300">
+        {/* En celular la barra queda fija abajo: el formulario mide dos pantallas. Para salir está la × */}
+        <div className="sticky bottom-0 -mx-4 -mb-4 mt-6 flex flex-wrap justify-end gap-2 border-t border-ceramica-300 bg-white px-4 py-3 sm:static sm:m-0 sm:mt-6 sm:px-0 sm:pb-0 sm:pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-tinta bg-white border border-ceramica-300 rounded-md hover:bg-ceramica"
+            className="hidden sm:block px-4 py-2 text-sm font-medium text-tinta bg-white border border-ceramica-300 rounded-md hover:bg-ceramica"
           >
             Cancelar
           </button>
@@ -419,16 +420,16 @@ export default function ModalRegistrarAccion({
               type="submit"
               disabled={loading}
               onClick={() => (despues.current = 'editar-contacto')}
-              className="px-4 py-2 text-sm font-medium text-mbc bg-white border border-[#0A3A6B] rounded-md hover:bg-ceramica disabled:opacity-50"
+              className="flex-1 whitespace-nowrap px-3 sm:flex-none sm:px-4 py-2 text-sm font-medium text-mbc bg-white border border-[#0A3A6B] rounded-md hover:bg-ceramica disabled:opacity-50"
             >
-              Guardar y actualizar datos del contacto
+              Guardar y editar contacto
             </button>
           )}
           <button
             type="submit"
             disabled={loading}
             onClick={() => (despues.current = 'cerrar')}
-            className="px-4 py-2 text-sm font-medium text-white rounded-md hover:opacity-90 disabled:opacity-50"
+            className="flex-1 whitespace-nowrap px-3 sm:flex-none sm:px-4 py-2 text-sm font-medium text-white rounded-md hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: '#0A3A6B' }}
           >
             {loading ? 'Guardando...' : editando ? 'Guardar cambios' : 'Guardar acción'}

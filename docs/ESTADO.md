@@ -315,5 +315,21 @@ Causa raíz: en "Esta semana" los botones de la fila eran `shrink-0` y dejaban ~
 Las filas de agenda y del dashboard ahora miden la **tarjeta** (`@container`), no la pantalla: si es angosta, los botones
 bajan a su propia fila. Barra superior de 56px en móvil ("Salir" pasa al menú), filtros en tira deslizable (`.tira`),
 "Agrupar por cliente" también en la lista móvil y `BarraBloque` plegada por defecto en móvil.
-Verificado en modo demo: 9 rutas a 320/360/412/768/1280 px sin scroll horizontal. Sin probar en un teléfono real.
-Pendiente: contraste bajo de los chips naranja y cian (texto vivo sobre su propio tinte).
+Verificado en modo demo: 9 rutas a 320/360/412/768/1280 px sin scroll horizontal. Revisado por Nelson en su teléfono.
+
+## Avance, pausas, usuarios y contacto directo (2026-12-28)
+- **Avance de la semana**: sale de `last_touch` (lunes a hoy), no de la memoria de la pantalla; no se pierde al recargar.
+- **Pausas**: `lib/servidor/pausas.ts` reactiva las vencidas al iniciar sesión y antes del correo de los lunes.
+- **Usuarios**: `/api/db` rechaza (403) crear o modificar `managers`. Un cambio de rol se hace directo en D1.
+- **Llamar / WhatsApp**: `AccionesContacto` en agenda, enfoque y ficha; sin teléfono ofrece correo y "Agregar teléfono".
+  En D1 (28-dic) solo 55 de 328 contactos activos tienen teléfono.
+- **Contraste**: etiquetas de la agenda y gris `arena` por encima de 4.5:1.
+- **Compilación**: `turbopackFileSystemCacheForBuild: false`; la caché publicaba un `globals.css` viejo.
+
+Verificado con Playwright (4 agentes con roles de usuario y luego regresión en 6 equipos: iPhone SE, 13 Mini y 17 Pro Max con
+WebKit; Galaxy S8, Z Fold 7 cerrado y abierto con Chromium), más D1 local para pausas, permisos y avance.
+Sin probar: teclado y zoom reales de iOS.
+
+Pendiente: (1) el botón Atrás del teléfono cierra el formulario y pierde lo escrito; tampoco conserva búsqueda y filtros de
+Contactos. (2) Permisos sobre contactos: cualquiera con acceso puede editar los de todo el equipo (falta decisión).
+(3) Acciones del mismo día salen sin orden fijo en Actividades. (4) Línea de tiempo exige deslizar de lado en celular.

@@ -8,6 +8,9 @@
  * siguiente. Todo pasa por aquí para evitar esos corrimientos.
  */
 
+/** Aviso (evento de window) de que cambió la cartera: el menú vuelve a contar pendientes. */
+export const CARTERA_CAMBIO = 'radar:cartera';
+
 /** Cada cuántos días hay que tocar a un contacto según su prioridad. */
 export const DIAS_POR_PRIORIDAD: Record<string, number> = { P1: 30, P2: 60, P3: 75 };
 

@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase';
 import { useScope } from '@/lib/viewScope';
 import ModalRegistrarAccion from '@/components/ModalRegistrarAccion';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
-import { hoyISO, sugerirProximo, sumarDias } from '@/lib/cartera';
+import { CARTERA_CAMBIO, hoyISO, sugerirProximo, sumarDias } from '@/lib/cartera';
 import AgendaView from '@/components/agenda/AgendaView';
 import type { UltimaActividad } from '@/lib/tema';
 import type { Contacto, Manager } from '@/components/dashboard/DashboardView';
@@ -32,7 +32,7 @@ export default function AgendaPage() {
     let q = supabase
       .from('contactos')
       .select(
-        'id, nombre, empresa, area, cargo, prioridad, next_touch, estado, pausa_hasta, oportunidad, manager_id, pais, cumple'
+        'id, nombre, empresa, area, cargo, prioridad, last_touch, next_touch, estado, pausa_hasta, oportunidad, manager_id, pais, cumple, email, telefono'
       )
       .neq('archivado', true);
     if (alcance === 'propia' && mgrId) q = q.eq('manager_id', mgrId);
@@ -87,6 +87,12 @@ export default function AgendaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase, scope]);
 
+  /** Tras un cambio: refresca la agenda y el contador del menú. */
+  async function recargar() {
+    await cargarContactos(managerId, scope);
+    window.dispatchEvent(new Event(CARTERA_CAMBIO));
+  }
+
   /** Registra el contacto y mueve la fecha del próximo según la prioridad. */
   async function marcarContactado(c: Contacto, medio: string) {
     if (!managerId) return;
@@ -117,7 +123,7 @@ export default function AgendaPage() {
       throw errCon;
     }
 
-    await cargarContactos(managerId, scope);
+    await recargar();
   }
 
   /** Mueve la fecha del próximo contacto sin registrar actividad. */
@@ -131,7 +137,7 @@ export default function AgendaPage() {
       setError(`No se pudo posponer: ${err.message}`);
       throw err;
     }
-    await cargarContactos(managerId, scope);
+    await recargar();
   }
 
   /** Saca al contacto de la agenda: se archiva y conserva su historial. */
@@ -144,7 +150,7 @@ export default function AgendaPage() {
       setError(`No se pudo descartar: ${err.message}`);
       throw err;
     }
-    await cargarContactos(managerId, scope);
+    await recargar();
   }
 
   if (loading) {
@@ -177,6 +183,7 @@ export default function AgendaPage() {
         onRegistrarAccion={(c, medio) => setSeleccionado({ c, medio })}
         onPosponer={posponer}
         onDescartar={descartar}
+        onAgregarTelefono={(c) => setEditandoId(c.id)}
         ultimas={ultimas}
       />
 
@@ -192,7 +199,7 @@ export default function AgendaPage() {
           autorNombre=""
           tipoInicial={seleccionado.medio}
           onClose={() => setSeleccionado(null)}
-          onSaved={() => cargarContactos(managerId, scope)}
+          onSaved={recargar}
           onEditarContacto={() => setEditandoId(seleccionado.c.id)}
         />
       )}
@@ -202,7 +209,7 @@ export default function AgendaPage() {
           isOpen
           contacto={{ id: editandoId }}
           onClose={() => setEditandoId(null)}
-          onSuccess={() => cargarContactos(managerId, scope)}
+          onSuccess={recargar}
         />
       )}
     </>

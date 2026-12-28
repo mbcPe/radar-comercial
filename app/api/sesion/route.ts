@@ -7,6 +7,7 @@
  */
 
 import { baseDatos, emailDelUsuario, SinAcceso } from '@/lib/servidor/identidad';
+import { reactivarPausasVencidas } from '@/lib/servidor/pausas';
 
 function nombreDesdeEmail(email: string) {
   return email
@@ -45,6 +46,9 @@ export async function GET(req: Request) {
       .bind(crypto.randomUUID(), nombre, iniciales(nombre), email, primero ? 'Administrador' : 'Manager', primero ? 1 : 0)
       .run();
   }
+
+  // Antes de que las pantallas lean la cartera
+  await reactivarPausasVencidas(db);
 
   return Response.json({ user: { email }, error: null });
 }

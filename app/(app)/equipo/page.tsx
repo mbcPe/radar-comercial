@@ -223,7 +223,7 @@ export default function EquipoPage() {
         </div>
         <div className="bg-ceramica border border-ceramica-300 rounded-md p-3">
           <div className="text-[10px] font-medium text-tinta uppercase tracking-wide mb-1">Cerrado histórico</div>
-          <div className="text-2xl font-medium" style={{ color: '#2E9E5B' }}>{formatearMonto(totalCerrado)}</div>
+          <div className="text-2xl font-medium" style={{ color: '#1E6B3C' }}>{formatearMonto(totalCerrado)}</div>
           <div className="text-xs text-arena mt-0.5">{totalProyectos} proyectos</div>
         </div>
       </div>
@@ -276,7 +276,7 @@ export default function EquipoPage() {
                         </span>
                         <span>
                           <span className="text-arena">Cerrado</span>{' '}
-                          <span className="font-medium" style={{ color: '#2E9E5B' }}>{formatearMonto(s.montoCerrado)}</span>
+                          <span className="font-medium" style={{ color: '#1E6B3C' }}>{formatearMonto(s.montoCerrado)}</span>
                         </span>
                       </div>
                     </div>
@@ -289,7 +289,7 @@ export default function EquipoPage() {
                       <span> · </span>
                       <span style={{ color: '#1E6B3C' }}>{s.oportunidades} oportunidades</span>
                       <span> · </span>
-                      <span style={{ color: '#2E9E5B' }}>{s.proyectos.length} proyectos</span>
+                      <span style={{ color: '#1E6B3C' }}>{s.proyectos.length} proyectos</span>
                     </div>
 
                     {/* Barra de progreso */}

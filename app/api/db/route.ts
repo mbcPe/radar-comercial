@@ -50,6 +50,12 @@ export async function POST(req: Request) {
     return responder(null, { message: 'La consulta llegó incompleta.' }, null, 400);
   }
 
+  // Los usuarios no se crean ni se cambian desde aquí: el alta la hace /api/sesion.
+  // Sin esto, cualquiera con acceso podría hacerse administrador.
+  if (p.modo !== 'select' && p.tabla === 'managers') {
+    return responder(null, { message: 'Los usuarios no se pueden modificar desde la app.' }, null, 403);
+  }
+
   const db = baseDatos();
 
   try {

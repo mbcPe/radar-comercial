@@ -434,7 +434,7 @@ export default function TimelineView({
                                 left: h.x,
                                 top: 74,
                                 backgroundColor: h.dias >= 90 ? '#FBEBEB' : '#F3F6FA',
-                                color: h.dias >= 90 ? '#A62222' : '#7C8899',
+                                color: h.dias >= 90 ? '#A62222' : '#5B6675',
                               }}
                               title={`${h.dias} días sin contacto`}
                             >

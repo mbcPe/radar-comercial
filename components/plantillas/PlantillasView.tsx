@@ -16,6 +16,7 @@ import {
   type Plantilla,
 } from '@/lib/plantillas';
 import { Chip, PageHeader, Panel, cx } from '@/components/ui/kit';
+import { enlaceWhatsApp } from '@/lib/telefono';
 
 export type ContactoLigero = {
   id: string;
@@ -109,10 +110,8 @@ export default function PlantillasView({
   }
 
   function abrirWhatsApp() {
-    const tel = (contacto?.telefono ?? '').replace(/[^\d]/g, '');
-    const url = tel
-      ? `https://wa.me/${tel}?text=${encodeURIComponent(borrador)}`
-      : `https://wa.me/?text=${encodeURIComponent(borrador)}`;
+    const url =
+      enlaceWhatsApp(contacto?.telefono, borrador) ?? `https://wa.me/?text=${encodeURIComponent(borrador)}`;
     window.open(url, '_blank', 'noopener');
   }
 
@@ -328,8 +327,7 @@ export default function PlantillasView({
             </div>
 
             <p className="mt-3 text-[11px] text-tinta/75">
-              Las plantillas que guardes quedan en este navegador. Cuando exista la tabla
-              correspondiente en Supabase pasarán a compartirse con todo el equipo.
+              Las plantillas que guardes quedan solo en este navegador: no se comparten con el equipo.
             </p>
           </Panel>
 

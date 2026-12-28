@@ -5,9 +5,9 @@ import { useRouter, usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { useScope } from '@/lib/viewScope';
 import { cx, LogoMBC } from '@/components/ui/kit';
-import { diasHasta } from '@/lib/cartera';
+import { CARTERA_CAMBIO, diasHasta } from '@/lib/cartera';
 import { MODO_DEMO } from '@/lib/modoDemo';
-import { CONTACTOS, USUARIO_DEMO } from '@/lib/demoData';
+import { USUARIO_DEMO } from '@/lib/demoData';
 
 type Manager = {
   id: string;
@@ -138,19 +138,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       // Modo demo: sin login, con la cartera ficticia
       if (MODO_DEMO) {
         setUser({ ...USUARIO_DEMO });
-        const finSemana = new Date();
-        finSemana.setDate(
-          finSemana.getDate() + (7 - (finSemana.getDay() === 0 ? 7 : finSemana.getDay()))
-        );
-        setPendientes(
-          CONTACTOS.filter(
-            (c) =>
-              c.manager_id === USUARIO_DEMO.id &&
-              c.estado !== 'pausa' &&
-              c.next_touch !== null &&
-              new Date(c.next_touch) <= finSemana
-          ).length
-        );
         setLoading(false);
         return;
       }
@@ -175,28 +162,46 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       }
 
       setUser(managerData);
+      setLoading(false);
+    }
+    loadUser();
+  }, [router, supabase]);
 
-      // Alerta de cadencia: lo vencido, lo que vence hasta el domingo y lo que no tiene
-      // fecha válida (igual que la agenda de la portada). Los archivados no cuentan.
+  // Alerta de cadencia: lo vencido, lo que vence hasta el domingo y lo que no tiene
+  // fecha válida (igual que la agenda de la portada). Los archivados no cuentan.
+  // Se recuenta al cambiar de pantalla y cuando la agenda avisa de un cambio.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    async function contar() {
       const hoy = new Date();
       const hastaDomingo = 7 - (hoy.getDay() === 0 ? 7 : hoy.getDay());
-      const { data: propios } = await supabase
+      const { data: propios, error } = await supabase
         .from('contactos')
         .select('next_touch')
-        .eq('manager_id', managerData.id)
+        .eq('manager_id', userId!)
         .neq('estado', 'pausa')
         .neq('archivado', true);
+      if (error) return; // se queda el último número bueno
       setPendientes(
         (propios ?? []).filter((c) => {
           const d = diasHasta(c.next_touch);
           return d === null || d <= hastaDomingo;
         }).length
       );
-
-      setLoading(false);
     }
-    loadUser();
-  }, [router, supabase]);
+    void contar();
+    window.addEventListener(CARTERA_CAMBIO, contar);
+    return () => window.removeEventListener(CARTERA_CAMBIO, contar);
+  }, [userId, pathname, supabase]);
+
+  // Al cerrar un plegable o girar el teléfono, el menú abierto taparía la pantalla
+  useEffect(() => {
+    const angosta = window.matchMedia('(max-width: 767px)');
+    const ajustar = (e: MediaQueryListEvent) => setSidebarColapsada(e.matches);
+    angosta.addEventListener('change', ajustar);
+    return () => angosta.removeEventListener('change', ajustar);
+  }, []);
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -270,7 +275,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-acento text-xs font-semibold text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-acento max-[379px]:hidden text-xs font-semibold text-white">
               {user?.iniciales}
             </span>
             <span className="hidden sm:inline text-xs font-medium text-white">{user?.nombre}</span>
@@ -300,13 +305,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <button
             onClick={() => router.push('/')}
-            className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-white/20 px-3 py-1 font-semibold hover:bg-white/30 md:ml-0"
+            className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1 font-semibold text-mbc hover:bg-acento-100 md:ml-0"
           >
             Ver la agenda
           </button>
           <button
             onClick={() => setAvisoVisible(false)}
-            className="shrink-0 px-2 text-white/70 hover:text-white md:px-0"
+            className="shrink-0 px-2 text-white/70 hover:text-white"
             aria-label="Cerrar aviso"
           >
             ✕

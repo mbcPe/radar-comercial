@@ -201,7 +201,7 @@ export function EmptyState({
         </svg>
       </div>
       <p className="text-sm font-medium text-mbc">{titulo}</p>
-      {detalle && <p className="max-w-sm text-xs text-tinta/60">{detalle}</p>}
+      {detalle && <p className="max-w-sm text-xs text-tinta/75">{detalle}</p>}
       {accion}
     </div>
   );
@@ -245,7 +245,7 @@ export function KpiCard({
           <Sparkline valores={serie} color={acento} />
         </div>
       )}
-      {hint && <div className="mt-2 text-xs text-tinta/60">{hint}</div>}
+      {hint && <div className="mt-2 text-xs text-tinta/75">{hint}</div>}
     </Card>
   );
 }
@@ -319,7 +319,7 @@ export function Donut({
           {centro ?? `${Math.round(pct)}%`}
         </text>
       </svg>
-      {pie && <div className="text-xs text-tinta/60">{pie}</div>}
+      {pie && <div className="text-xs text-tinta/75">{pie}</div>}
     </div>
   );
 }
@@ -382,7 +382,7 @@ export function BarChart({
               backgroundColor: d.color ?? color,
             }}
           />
-          <span className="w-full truncate text-center text-[10px] uppercase tracking-wide text-tinta/60">
+          <span className="w-full truncate text-center text-[10px] uppercase tracking-wide text-tinta/75">
             {d.label}
           </span>
         </div>

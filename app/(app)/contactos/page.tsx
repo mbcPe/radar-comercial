@@ -296,7 +296,7 @@ export default function ContactosPage() {
           onChange={(e) => setFiltroPais(e.target.value)}
           className="min-w-0 px-3 py-1.5 border border-ceramica-300 rounded-md text-sm text-mbc bg-white cursor-pointer"
         >
-          <option value="todos">Todos los países</option>
+          <option value="todos">País: todos</option>
           {paisesUnicos.map(p => (
             <option key={p} value={p!}>{p}</option>
           ))}
@@ -385,7 +385,7 @@ export default function ContactosPage() {
       <div className="bg-white border border-ceramica-300 rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-ceramica-300 text-sm font-medium text-mbc flex items-center justify-between gap-3">
           <span>
-            Contactos comerciales <span className="text-arena font-normal">· {ordenados.length} resultados</span>
+            Contactos comerciales <span className="text-arena font-normal">· {ordenados.length} {ordenados.length === 1 ? 'resultado' : 'resultados'}</span>
           </span>
           <label className="flex items-center gap-2 text-xs font-normal text-tinta cursor-pointer select-none">
             <input

@@ -206,16 +206,19 @@ export default function ActividadesPage() {
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
   const inicioSemana = new Date(hoy);
-  inicioSemana.setDate(hoy.getDate() - hoy.getDay());
+  // La semana va de lunes a domingo, igual que en la agenda
+  inicioSemana.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
   const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 
   const hoyMs = hoy.getTime();
   const semanaMs = inicioSemana.getTime();
   const mesMs = inicioMes.getTime();
 
-  const actsHoy = actividades.filter(a => new Date(a.fecha).getTime() >= hoyMs).length;
-  const actsSemana = actividades.filter(a => new Date(a.fecha).getTime() >= semanaMs).length;
-  const actsMes = actividades.filter(a => new Date(a.fecha).getTime() >= mesMs).length;
+  // leerFecha y no new Date(): '2026-12-28' en UTC es el 27 en Lima y "Hoy" marcaba 0
+  const dia = (a: Actividad) => leerFecha(a.fecha)?.getTime() ?? 0;
+  const actsHoy = actividades.filter(a => dia(a) >= hoyMs).length;
+  const actsSemana = actividades.filter(a => dia(a) >= semanaMs).length;
+  const actsMes = actividades.filter(a => dia(a) >= mesMs).length;
 
   // Lista única de autores para el filtro
   const autoresUnicos = Object.values(autores);
