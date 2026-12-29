@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { areaDe, compararArea, tieneSubgrupos } from '@/lib/areas';
 import { useScope } from '@/lib/viewScope';
+import { CON_CRM } from '@/lib/duplicadosCliente';
+import { useDuplicados } from '@/components/duplicados/useDuplicados';
+import RevisionDuplicados from '@/components/duplicados/RevisionDuplicados';
 import ModalNuevoContacto from '@/components/ModalNuevoContacto';
 import ModalRegistrarAccion from '@/components/ModalRegistrarAccion';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
@@ -31,6 +34,9 @@ type Contacto = {
   manager_id: string;
   cumple: string | null;
   archivado?: boolean | null;
+  email?: string | null;
+  telefono?: string | null;
+  rol_compra?: string | null;
 };
 
 type Manager = {
@@ -91,6 +97,8 @@ export default function ContactosPage() {
   /** Ids marcados para acciones en bloque; siempre se limita a lo que se ve. */
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [aviso, setAviso] = useState<string | null>(null);
+  const [revisandoDuplicados, setRevisandoDuplicados] = useState(false);
+  const duplicados = useDuplicados(loading ? null : contactos);
 
   // El semáforo del radar enlaza aquí con ?estado=rezagado|proximo|aldia|pausa
   useEffect(() => {
@@ -107,16 +115,18 @@ export default function ContactosPage() {
       return;
     }
 
+    // rol_compra solo existe en la versión Cloudflare
+    const columnas = 'id, nombre, empresa, area, pais, cargo, prioridad, last_touch, next_touch, estado, pausa_hasta, oportunidad, manager_id, cumple, archivado, email, telefono';
     let query = supabase
       .from('contactos')
-      .select('id, nombre, empresa, area, pais, cargo, prioridad, last_touch, next_touch, estado, pausa_hasta, oportunidad, manager_id, cumple, archivado');
+      .select(CON_CRM ? `${columnas}, rol_compra` : columnas);
 
     if (currentScope === 'propia') {
       query = query.eq('manager_id', mgrId);
     }
 
     const { data } = await query;
-    setContactos(data || []);
+    setContactos((data || []) as unknown as Contacto[]);
   }
 
   async function loadManagers() {
@@ -368,6 +378,15 @@ export default function ContactosPage() {
         >
           📥 Importar
         </button>
+
+        {CON_CRM && (
+          <button
+            onClick={() => setRevisandoDuplicados(true)}
+            className="col-span-2 min-h-11 text-xs px-3 py-1.5 border border-ceramica-300 rounded-md font-medium hover:bg-ceramica text-tinta md:min-h-0"
+          >
+            Posibles duplicados{duplicados.estado ? ` · ${duplicados.pares.length}` : ''}
+          </button>
+        )}
       </div>
 
       {aviso && (
@@ -840,6 +859,17 @@ export default function ContactosPage() {
           }}
           contacto={{ id: contactoSeleccionado.id }}
           onSuccess={() => {
+            if (managerId) loadContactos(managerId, scope);
+          }}
+        />
+      )}
+
+      {revisandoDuplicados && (
+        <RevisionDuplicados
+          duplicados={duplicados}
+          managers={managers}
+          onClose={() => setRevisandoDuplicados(false)}
+          onCambio={() => {
             if (managerId) loadContactos(managerId, scope);
           }}
         />

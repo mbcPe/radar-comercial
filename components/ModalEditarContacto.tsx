@@ -6,6 +6,8 @@ import { explicarError } from '@/lib/lenguaje';
 import Ventana from '@/components/ui/Ventana';
 import CampoCumple, { cumpleIncompleto, cumpleParaGuardar } from '@/components/ui/CampoCumple';
 import { cadencia, esFechaLejana, leerFecha, PRIORIDADES, sugerirProximo } from '@/lib/cartera';
+import { ROLES_COMPRA } from '@/lib/negocios';
+import { CON_CRM } from '@/lib/duplicadosCliente';
 
 interface ModalEditarContactoProps {
   isOpen: boolean;
@@ -40,6 +42,7 @@ export default function ModalEditarContacto({
     next_touch: '',
     oportunidad: '',
     notas: '',
+    rol_compra: '',
   });
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
 
@@ -51,11 +54,15 @@ export default function ModalEditarContacto({
       setCargando(true);
       setErrorCarga(null);
       
-      const { data, error } = await supabase
+      // rol_compra solo existe en la versión Cloudflare
+      const columnas = 'nombre, empresa, area, cargo, email, telefono, cumple, pais, prioridad, next_touch, oportunidad, notas';
+      const respuesta = await supabase
         .from('contactos')
-        .select('nombre, empresa, area, cargo, email, telefono, cumple, pais, prioridad, next_touch, oportunidad, notas')
+        .select(CON_CRM ? `${columnas}, rol_compra` : columnas)
         .eq('id', contacto.id)
         .single();
+      const error = respuesta.error;
+      const data = respuesta.data as unknown as Record<string, string | null> | null;
 
       if (error || !data) {
         const legible = explicarError(error, 'cargar el contacto');
@@ -79,6 +86,7 @@ export default function ModalEditarContacto({
           next_touch: leerFecha(data.next_touch) ? String(data.next_touch).slice(0, 10) : '',
           oportunidad: data.oportunidad || '',
           notas: data.notas || '',
+          rol_compra: data.rol_compra || '',
         });
       }
       
@@ -115,6 +123,7 @@ export default function ModalEditarContacto({
           next_touch: form.next_touch,
           oportunidad: form.oportunidad || null,
           notas: form.notas || null,
+          ...(CON_CRM ? { rol_compra: form.rol_compra || null } : {}),
         })
         .eq('id', contacto.id);
 
@@ -230,6 +239,25 @@ export default function ModalEditarContacto({
                 />
               </div>
             </div>
+
+            {CON_CRM && (
+              <div>
+              <label htmlFor="editar-rol" className="block text-sm font-medium text-tinta mb-1">
+                Rol en la compra
+              </label>
+              <select
+                id="editar-rol"
+                value={form.rol_compra}
+                onChange={(e) => setForm({ ...form, rol_compra: e.target.value })}
+                className="field min-h-11"
+              >
+                <option value="">Sin definir</option>
+                {ROLES_COMPRA.map((r) => (
+                  <option key={r.value} value={r.value}>{r.label}</option>
+                ))}
+              </select>
+              </div>
+            )}
 
             {/* Fila 4: Email y Teléfono */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

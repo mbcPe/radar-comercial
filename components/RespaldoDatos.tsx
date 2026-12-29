@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * Control de respaldo: deja bajar una copia completa de las cuatro tablas
+ * Control de respaldo: deja bajar una copia completa de las tablas
  * antes de cualquier operación que pueda pisar datos.
  */
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase';
-import { MODO_DEMO } from '@/lib/modoDemo';
+import { MODO_D1, MODO_DEMO } from '@/lib/modoDemo';
 import { construirRespaldo, descargar, CLAVE_ULTIMO_RESPALDO } from '@/lib/respaldo';
 import { explicarError } from '@/lib/lenguaje';
 import { Card } from '@/components/ui/kit';
@@ -63,9 +63,14 @@ export default function RespaldoDatos() {
         <div className="min-w-0">
           <div className="kicker">Respaldo de datos</div>
           <p className="mt-1 max-w-xl text-sm text-tinta">
-            Descarga una copia completa de contactos, actividades, proyectos y equipo.
+            Descarga una copia completa de contactos, actividades, proyectos{MODO_D1 && ', propuestas, contratos'} y equipo.
             Hazlo <strong>antes</strong> de una importación masiva o de editar muchos registros.
           </p>
+          {MODO_D1 && (
+            <p className="mt-1 max-w-xl text-xs text-tinta">
+              Si no eres administrador, los montos y las notas de propuestas y contratos ajenos salen vacíos.
+            </p>
+          )}
         </div>
         <button onClick={generar} disabled={ocupado} className="btn-primary px-4 py-2 text-xs">
           {ocupado ? 'Preparando…' : 'Descargar respaldo'}

@@ -5,6 +5,9 @@ import { createClient } from '@/lib/supabase';
 import Ventana from '@/components/ui/Ventana';
 import CampoCumple, { cumpleIncompleto, cumpleParaGuardar } from '@/components/ui/CampoCumple';
 import { cadencia, esFechaLejana, PRIORIDADES, sugerirProximo } from '@/lib/cartera';
+import { ROLES_COMPRA } from '@/lib/negocios';
+import { CON_CRM } from '@/lib/duplicadosCliente';
+import AvisoParecidos from '@/components/duplicados/AvisoParecidos';
 
 type Props = {
   managerId: string;
@@ -33,6 +36,7 @@ export default function ModalNuevoContacto({ managerId, onClose, onSaved }: Prop
     next_touch: fechaSugerida,
     oportunidad: '',
     notas: '',
+    rol_compra: '',
   });
 
   // Cuando cambia la prioridad, recalcular fecha sugerida
@@ -63,6 +67,7 @@ export default function ModalNuevoContacto({ managerId, onClose, onSaved }: Prop
       oportunidad: form.oportunidad || null,
       notas: form.notas || null,
       estado: 'activo',
+      ...(CON_CRM ? { rol_compra: form.rol_compra || null } : {}),
       manager_id: managerId,
     });
 
@@ -110,6 +115,8 @@ export default function ModalNuevoContacto({ managerId, onClose, onSaved }: Prop
               />
             </div>
 
+            {CON_CRM && <AvisoParecidos nuevo={form} />}
+
             <div>
               <label className="block text-xs font-medium text-tinta mb-1">Cargo</label>
               <input
@@ -120,6 +127,25 @@ export default function ModalNuevoContacto({ managerId, onClose, onSaved }: Prop
                 placeholder="Ej. Head de Riesgos"
               />
             </div>
+
+            {CON_CRM && (
+              <div>
+              <label htmlFor="nuevo-rol" className="block text-xs font-medium text-tinta mb-1">
+                Rol en la compra
+              </label>
+              <select
+                id="nuevo-rol"
+                value={form.rol_compra}
+                onChange={(e) => setForm({ ...form, rol_compra: e.target.value })}
+                className="field min-h-11"
+              >
+                <option value="">Sin definir</option>
+                {ROLES_COMPRA.map((r) => (
+                  <option key={r.value} value={r.value}>{r.label}</option>
+                ))}
+              </select>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-medium text-tinta mb-1">Área</label>

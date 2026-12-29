@@ -7,7 +7,7 @@ import { useScope } from '@/lib/viewScope';
 import { cx, LogoMBC } from '@/components/ui/kit';
 import { CARTERA_CAMBIO, diasHasta } from '@/lib/cartera';
 import { contarPantalla } from '@/lib/historial';
-import { MODO_DEMO } from '@/lib/modoDemo';
+import { MODO_D1, MODO_DEMO } from '@/lib/modoDemo';
 import { USUARIO_DEMO } from '@/lib/demoData';
 
 type Manager = {
@@ -49,6 +49,22 @@ const NAV_ITEMS: NavItem[] = [
       </svg>
     ),
   },
+  // Clientes usa rol_compra, que solo existe en la versión Cloudflare y en la demo
+  ...(MODO_D1 || MODO_DEMO
+    ? [
+        {
+          id: 'clientes',
+          label: 'Clientes',
+          href: '/clientes',
+          icon: (
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M3 14V3h6v11M9 7h4v7M1.5 14h13" />
+              <path d="M5 5.5h2M5 8h2M5 10.5h2" />
+            </svg>
+          ),
+        },
+      ]
+    : []),
   {
     id: 'actividades',
     label: 'Actividades',
@@ -73,7 +89,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'proyectos',
-    label: 'Proyectos',
+    label: 'Negocios',
     href: '/proyectos',
     icon: (
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">

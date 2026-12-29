@@ -12,6 +12,7 @@ import { Fragment, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { Contacto, Manager } from '@/components/dashboard/DashboardView';
 import AccionesContacto from '@/components/contactos/AccionesContacto';
+import TarjetaAlertas from '@/components/negocios/TarjetaAlertas';
 import { Avatar, Card, EmptyState, PageHeader, Progress, cx } from '@/components/ui/kit';
 import { diasHasta, diasHastaCumple } from '@/lib/cartera';
 import { temaSugerido, type UltimaActividad } from '@/lib/tema';
@@ -485,6 +486,8 @@ export default function AgendaView({
           <Progress porcentaje={avance} color={avance === 100 ? '#2E9E5B' : '#1F6FEB'} />
         </div>
       </Card>
+
+      <TarjetaAlertas />
 
       {/* Filtro por temática: en celular, una sola fila que se desliza */}
       <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-start">

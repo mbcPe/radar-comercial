@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase';
 import Ventana from '@/components/ui/Ventana';
 import * as XLSX from 'xlsx';
 import { componerCumple, leerCumple, normalizarFecha, sugerirProximo } from '@/lib/cartera';
+import { CON_CRM } from '@/lib/duplicadosCliente';
+import RepetidosImportacion from '@/components/duplicados/RepetidosImportacion';
 
 /** Cumpleaños desde Excel: fecha completa, serie numérica o 'DD/MM' sin año. */
 function cumpleDesdeCelda(valor: unknown): string | null {
@@ -311,6 +313,8 @@ export default function ModalImportarContactos({ onClose, onSuccess }: Props) {
                   Se importarán <strong>{preview.length} contactos</strong>. Revisa la vista previa:
                 </p>
               </div>
+
+              {CON_CRM && <RepetidosImportacion filas={preview} />}
 
               <div className="border border-ceramica-300 rounded-lg overflow-hidden mb-6 max-h-96 overflow-y-auto">
                 <table className="w-full text-sm">

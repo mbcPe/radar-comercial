@@ -8,6 +8,9 @@ import ModalRegistrarAccion, { type ActividadEditable } from '@/components/Modal
 import ModalProyecto from '@/components/ModalProyecto';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
 import AccionesContacto from '@/components/contactos/AccionesContacto';
+import SeccionContacto from '@/components/negocios/SeccionContacto';
+import { etiqueta, ROLES_COMPRA } from '@/lib/negocios';
+import { ROLES_DEMO } from '@/lib/negociosCliente';
 import { diasHasta, formatearCumple, formatearFecha, leerFecha } from '@/lib/cartera';
 import { hayPantallaPrevia } from '@/lib/historial';
 import { MODO_DEMO } from '@/lib/modoDemo';
@@ -34,6 +37,7 @@ type Contacto = {
   manager_id: string;
   archivado?: boolean | null;
   archivado_en?: string | null;
+  rol_compra?: string | null;
 };
 
 type Manager = {
@@ -123,7 +127,7 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
           return;
         }
         setUsuarioActual({ id: USUARIO_DEMO.id, nombre: USUARIO_DEMO.nombre });
-        setContacto({ ...c, pausa_motivo: null } as unknown as Contacto);
+        setContacto({ ...c, pausa_motivo: null, rol_compra: ROLES_DEMO[c.id] ?? null } as unknown as Contacto);
         setOwner(MANAGERS[c.manager_id] ?? null);
         setActividades(
           ACTIVIDADES.filter((a) => a.contacto_id === id).map((a) => ({
@@ -345,6 +349,11 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
               ⭐ Contacto de oro
             </span>
           )}
+          {etiqueta(ROLES_COMPRA, contacto.rol_compra) && (
+            <span className="text-xs px-2 py-1 rounded font-medium bg-acento-100 text-mbc">
+              Rol en la compra: {etiqueta(ROLES_COMPRA, contacto.rol_compra)}
+            </span>
+          )}
         </div>
         <p className="text-sm text-tinta mb-6">
           {contacto.cargo && <>{contacto.cargo} · </>}
@@ -543,6 +552,8 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
                 </div>
               </div>
             )}
+
+            <SeccionContacto contacto={contacto} onCambio={recargarContacto} />
 
             {/* Card: Historial */}
             <div className="bg-white border border-ceramica-300 rounded-xl p-4">

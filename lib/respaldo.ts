@@ -7,6 +7,8 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { MODO_D1 } from './modoDemo';
+import { leerNegocios } from './negociosCliente';
 
 export const TABLAS = ['managers', 'contactos', 'actividades', 'proyectos'] as const;
 
@@ -15,9 +17,11 @@ export type Respaldo = {
   origen: string;
   filas: Record<string, number>;
   datos: Record<string, unknown[]>;
+  /** Propuestas y contratos ajenos que salieron sin monto ni notas (quien respalda no es administrador). */
+  montos_ocultos?: number;
 };
 
-/** Lee las cuatro tablas completas. Solo lectura: no escribe nada. */
+/** Lee las tablas completas (en D1, también propuestas y contratos). Solo lectura: no escribe nada. */
 export async function construirRespaldo(
   supabase: SupabaseClient,
   origen: string
@@ -35,8 +39,24 @@ export async function construirRespaldo(
     filas[tabla] = (data ?? []).length;
   }
 
+  // Propuestas y contratos no pasan por /api/db: vienen de su propia ruta
+  let montosOcultos = 0;
+  if (MODO_D1) {
+    const r = await leerNegocios();
+    if (!r.datos) {
+      return { respaldo: null, error: `No se pudieron leer propuestas y contratos: ${r.error}` };
+    }
+    for (const tabla of ['propuestas', 'contratos'] as const) {
+      datos[tabla] = r.datos[tabla].map(({ restringido, ...fila }) => {
+        if (restringido) montosOcultos++;
+        return fila;
+      });
+      filas[tabla] = datos[tabla].length;
+    }
+  }
+
   return {
-    respaldo: { generado: new Date().toISOString(), origen, filas, datos },
+    respaldo: { generado: new Date().toISOString(), origen, filas, datos, montos_ocultos: montosOcultos },
     error: null,
   };
 }

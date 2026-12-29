@@ -23,15 +23,26 @@ const ESQUEMA = {
     'id', 'nombre', 'empresa', 'area', 'cargo', 'email', 'telefono', 'cumple', 'pais',
     'prioridad', 'last_touch', 'next_touch', 'estado', 'pausa_hasta', 'pausa_motivo',
     'oportunidad', 'notas', 'manager_id', 'created_at', 'archivado', 'archivado_en',
+    'rol_compra',
   ],
   actividades: [
     'id', 'contacto_id', 'autor_id', 'tipo', 'fecha', 'resultado', 'proximos_pasos', 'created_at',
     'pasos_hecho', 'pasos_hecho_en', 'editado_en',
   ],
   proyectos: ['id', 'nombre', 'contacto_id', 'monto', 'fecha_cierre', 'estado', 'manager_id', 'notas', 'created_at'],
+  propuestas: [
+    'id', 'nombre', 'contacto_id', 'manager_id', 'etapa', 'monto', 'moneda', 'fecha_envio',
+    'ultima_respuesta', 'proximo_paso', 'proxima_fecha', 'motivo', 'motivo_detalle', 'fecha_cierre',
+    'notas', 'proyecto_id', 'created_at', 'editado_en',
+  ],
+  contratos: [
+    'id', 'nombre', 'contacto_id', 'manager_id', 'propuesta_id', 'tipo', 'estado', 'fecha_inicio',
+    'fecha_fin', 'aviso_dias', 'doc_adenda', 'doc_oc', 'doc_firma', 'proximo_paso', 'monto',
+    'moneda', 'notas', 'created_at', 'editado_en',
+  ],
 };
 // Orden de carga: primero el equipo, luego lo que lo referencia
-const ORDEN = ['managers', 'contactos', 'actividades', 'proyectos'];
+const ORDEN = ['managers', 'contactos', 'actividades', 'proyectos', 'propuestas', 'contratos'];
 const NOMBRE_VALIDO = /^[a-z_][a-z0-9_]*$/i;
 
 const args = process.argv.slice(2);
@@ -100,6 +111,8 @@ for (const tabla of ORDEN) {
         `UPDATE contactos SET manager_id = ${id} WHERE manager_id = ${viejo};`,
         `UPDATE proyectos SET manager_id = ${id} WHERE manager_id = ${viejo};`,
         `UPDATE actividades SET autor_id = ${id} WHERE autor_id = ${viejo};`,
+        `UPDATE propuestas SET manager_id = ${id} WHERE manager_id = ${viejo};`,
+        `UPDATE contratos SET manager_id = ${id} WHERE manager_id = ${viejo};`,
         `UPDATE managers SET id = ${id} WHERE email = ${email} COLLATE NOCASE AND id <> ${id};`
       );
     }
@@ -119,6 +132,11 @@ for (const t of resumen) {
   if (t.esperado !== '—' && t.esperado !== t.filas) {
     console.warn(`⚠ ${t.tabla}: el respaldo declara ${t.esperado} filas pero trae ${t.filas}. Revisa el archivo.`);
   }
+}
+if (respaldo.montos_ocultos) {
+  avisos.push(
+    `${respaldo.montos_ocultos} propuestas o contratos vienen sin monto ni notas (el respaldo no lo hizo un administrador)`
+  );
 }
 avisos.forEach((a) => console.log(`• ${a}`));
 console.log(`\nSQL generado en ${salida} (${sql.length} sentencias).`);

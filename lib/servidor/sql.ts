@@ -13,6 +13,7 @@ export const ESQUEMA: Record<string, readonly string[]> = {
     'id', 'nombre', 'empresa', 'area', 'cargo', 'email', 'telefono', 'cumple', 'pais',
     'prioridad', 'last_touch', 'next_touch', 'estado', 'pausa_hasta', 'pausa_motivo',
     'oportunidad', 'notas', 'manager_id', 'created_at', 'archivado', 'archivado_en',
+    'rol_compra',
   ],
   actividades: [
     'id', 'contacto_id', 'autor_id', 'tipo', 'fecha', 'resultado', 'proximos_pasos', 'created_at',
