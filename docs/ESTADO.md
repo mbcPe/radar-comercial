@@ -330,6 +330,12 @@ Verificado con Playwright (4 agentes con roles de usuario y luego regresión en 
 WebKit; Galaxy S8, Z Fold 7 cerrado y abierto con Chromium), más D1 local para pausas, permisos y avance.
 Sin probar: teclado y zoom reales de iOS.
 
-Pendiente: (1) el botón Atrás del teléfono cierra el formulario y pierde lo escrito; tampoco conserva búsqueda y filtros de
-Contactos. (2) Permisos sobre contactos: cualquiera con acceso puede editar los de todo el equipo (falta decisión).
-(3) Acciones del mismo día salen sin orden fijo en Actividades. (4) Línea de tiempo exige deslizar de lado en celular.
+Pendiente: (1) Permisos sobre contactos: cualquiera con acceso puede editar los de todo el equipo (falta decisión).
+(2) Acciones del mismo día salen sin orden fijo en Actividades. (3) Línea de tiempo exige deslizar de lado en celular.
+
+## Botón Atrás (2026-12-28)
+`lib/historial.ts`: `useVista` guarda filtros y modos en `history.state` (no en la URL: serían nombres de contactos) y
+`useAtras` hace que Atrás atienda primero el formulario o el modo enfoque. `Ventana` lo aplica a los 6 formularios: si hay
+algo escrito, pregunta antes de salir. Entrar por el menú empieza sin filtros. "← Volver" de la ficha regresa a donde se estaba.
+OJO: Next monta la pantalla anterior dentro del mismo evento `popstate`; por eso existe la marca `atendidas`.
+No cubre: cerrar la pestaña o recargar con un formulario a medias.

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useVista } from '@/lib/historial';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { useScope } from '@/lib/viewScope';
@@ -67,10 +68,10 @@ export default function ActividadesPage() {
   const [loading, setLoading] = useState(true);
 
   // Filtros
-  const [filtroTipo, setFiltroTipo] = useState<string>('todos');
-  const [filtroAutor, setFiltroAutor] = useState<string>('todos');
+  const [filtroTipo, setFiltroTipo] = useVista('actividades.tipo', 'todos');
+  const [filtroAutor, setFiltroAutor] = useVista('actividades.autor', 'todos');
   /** Próximos pasos: todos, solo los pendientes o solo los ya hechos. */
-  const [filtroPasos, setFiltroPasos] = useState<'todos' | 'pendientes' | 'hechos'>('todos');
+  const [filtroPasos, setFiltroPasos] = useVista<'todos' | 'pendientes' | 'hechos'>('actividades.pasos', 'todos');
   const [esAdmin, setEsAdmin] = useState(false);
   const [editando, setEditando] = useState<ActividadEditable | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);

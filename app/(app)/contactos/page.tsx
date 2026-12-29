@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
+import { useVista, vistaGuardada } from '@/lib/historial';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { areaDe, compararArea, tieneSubgrupos } from '@/lib/areas';
@@ -79,20 +80,21 @@ export default function ContactosPage() {
   const [modalImportarAbierto, setModalImportarAbierto] = useState(false);
   const [contactoSeleccionado, setContactoSeleccionado] = useState<Contacto | null>(null);
 
-  // Filtros del toolbar
-  const [busqueda, setBusqueda] = useState('');
-  const [filtroPrioridad, setFiltroPrioridad] = useState<string>('todos');
-  const [filtroPais, setFiltroPais] = useState<string>('todos');
-  const [filtroManager, setFiltroManager] = useState<string>('todos');
-  const [filtroEstado, setFiltroEstado] = useState<string>('todos');
+  // Filtros del toolbar: se conservan al volver con Atrás desde una ficha
+  const [busqueda, setBusqueda] = useVista('contactos.busqueda', '');
+  const [filtroPrioridad, setFiltroPrioridad] = useVista('contactos.prioridad', 'todos');
+  const [filtroPais, setFiltroPais] = useVista('contactos.pais', 'todos');
+  const [filtroManager, setFiltroManager] = useVista('contactos.manager', 'todos');
+  const [filtroEstado, setFiltroEstado] = useVista('contactos.estado', 'todos');
   /** Muestra la tabla ordenada por empresa, con un título por cliente. */
-  const [agruparCliente, setAgruparCliente] = useState(false);
+  const [agruparCliente, setAgruparCliente] = useVista('contactos.agrupar', false);
   /** Ids marcados para acciones en bloque; siempre se limita a lo que se ve. */
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [aviso, setAviso] = useState<string | null>(null);
 
   // El semáforo del radar enlaza aquí con ?estado=rezagado|proximo|aldia|pausa
   useEffect(() => {
+    if (vistaGuardada('contactos.estado') !== undefined) return; // al volver manda lo que eligió la persona
     const p = new URLSearchParams(window.location.search).get('estado');
     if (p && ['sinfecha', 'rezagado', 'proximo', 'aldia', 'pausa', ...FILTROS_EXTRA].includes(p)) setFiltroEstado(p);
   }, []);

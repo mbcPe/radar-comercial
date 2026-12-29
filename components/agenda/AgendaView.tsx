@@ -15,6 +15,7 @@ import AccionesContacto from '@/components/contactos/AccionesContacto';
 import { Avatar, Card, EmptyState, PageHeader, Progress, cx } from '@/components/ui/kit';
 import { diasHasta, diasHastaCumple } from '@/lib/cartera';
 import { temaSugerido, type UltimaActividad } from '@/lib/tema';
+import { useAtras, useVista } from '@/lib/historial';
 import { areaDe, compararArea, tieneSubgrupos } from '@/lib/areas';
 
 const MEDIOS = [
@@ -107,20 +108,22 @@ export default function AgendaView({
   const [medioAbierto, setMedioAbierto] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<string | null>(null);
   const [hechos, setHechos] = useState<string[]>([]);
-  const [temaElegido, setFiltroTema] = useState<string>('todas');
+  const [temaElegido, setFiltroTema] = useVista<string>('agenda.tema', 'todas');
   /** 'lista' = todo a la vista; 'enfoque' = una tarjeta a la vez. */
-  const [modo, setModo] = useState<'lista' | 'enfoque'>('lista');
-  const [saltados, setSaltados] = useState<string[]>([]);
+  const [modo, setModo] = useVista<'lista' | 'enfoque'>('agenda.modo', 'lista');
+  const [saltados, setSaltados] = useVista<string[]>('agenda.saltados', []);
   /** Contactos con los que arrancó el enfoque: al registrar salen de la lista, no de la cuenta. */
-  const [colaEnfoque, setColaEnfoque] = useState<string[]>([]);
+  const [colaEnfoque, setColaEnfoque] = useVista<string[]>('agenda.cola', []);
+  // Atrás sale del enfoque en vez de cambiar de pantalla
+  useAtras(modo === 'enfoque', () => setModo('lista'));
   /** true = el medio registra al instante; false = abre el registro con detalle. */
   const [rapido, setRapido] = useState(false);
   /** Contacto con el descarte pendiente de confirmar (sin ventanas emergentes). */
   const [porDescartar, setPorDescartar] = useState<string | null>(null);
   /** Vista minimizada: solo los números de cada cliente. */
-  const [minimizada, setMinimizada] = useState(false);
+  const [minimizada, setMinimizada] = useVista('agenda.minimizada', false);
   /** Clientes abiertos o cerrados a mano, al revés de lo que dicta `minimizada`. */
-  const [alternadas, setAlternadas] = useState<string[]>([]);
+  const [alternadas, setAlternadas] = useVista<string[]>('agenda.alternadas', []);
 
   async function descartar(c: Contacto) {
     if (!onDescartar) return;

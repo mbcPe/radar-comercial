@@ -7,6 +7,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { useVista } from '@/lib/historial';
 import Link from 'next/link';
 import type { Actividad, Contacto, Manager } from '@/components/dashboard/DashboardView';
 import { Avatar, Card, Chip, EmptyState, PageHeader, cx } from '@/components/ui/kit';
@@ -174,10 +175,10 @@ export default function TimelineView({
   titulo?: string;
 }) {
   // Por defecto se entra por cliente: es la vista que responde "¿qué está pasando en esta cuenta?"
-  const [agrupacion, setAgrupacion] = useState<'empresa' | 'contacto'>('empresa');
-  const [busqueda, setBusqueda] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState('todos');
-  const [soloCompartidos, setSoloCompartidos] = useState(false);
+  const [agrupacion, setAgrupacion] = useVista<'empresa' | 'contacto'>('linea.agrupacion', 'empresa');
+  const [busqueda, setBusqueda] = useVista('linea.busqueda', '');
+  const [filtroTipo, setFiltroTipo] = useVista('linea.tipo', 'todos');
+  const [soloCompartidos, setSoloCompartidos] = useVista('linea.compartidos', false);
   /** Hito sobre el que está el cursor: solo entonces se muestra el detalle. */
   const [hito, setHito] = useState<Actividad | null>(null);
 

@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase';
 import { useScope } from '@/lib/viewScope';
 import { cx, LogoMBC } from '@/components/ui/kit';
 import { CARTERA_CAMBIO, diasHasta } from '@/lib/cartera';
+import { contarPantalla } from '@/lib/historial';
 import { MODO_DEMO } from '@/lib/modoDemo';
 import { USUARIO_DEMO } from '@/lib/demoData';
 
@@ -194,6 +195,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener(CARTERA_CAMBIO, contar);
     return () => window.removeEventListener(CARTERA_CAMBIO, contar);
   }, [userId, pathname, supabase]);
+
+  useEffect(() => contarPantalla(), [pathname]);
 
   // Al cerrar un plegable o girar el teléfono, el menú abierto taparía la pantalla
   useEffect(() => {

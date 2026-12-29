@@ -9,6 +9,7 @@ import ModalProyecto from '@/components/ModalProyecto';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
 import AccionesContacto from '@/components/contactos/AccionesContacto';
 import { diasHasta, formatearCumple, formatearFecha, leerFecha } from '@/lib/cartera';
+import { hayPantallaPrevia } from '@/lib/historial';
 import { MODO_DEMO } from '@/lib/modoDemo';
 import { ACTIVIDADES, CONTACTOS, MANAGERS, MANAGERS_LISTA, PROYECTOS } from '@/lib/demoData';
 import { USUARIO_DEMO } from '@/lib/demoData';
@@ -330,10 +331,10 @@ export default function FichaContactoPage({ params }: { params: Promise<{ id: st
       <main className="p-4 sm:p-6 max-w-6xl mx-auto">
         {/* Botón volver */}
         <button
-          onClick={() => router.push('/')}
+          onClick={() => (hayPantallaPrevia() ? router.back() : router.push('/'))}
           className="text-xs text-tinta hover:text-mbc mb-4 flex items-center gap-1"
         >
-          ← Volver al Radar
+          ← Volver
         </button>
 
         {/* Título */}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useVista } from '@/lib/historial';
 import { createClient } from '@/lib/supabase';
 import ModalRegistrarAccion from '@/components/ModalRegistrarAccion';
 import DashboardView, {
@@ -42,9 +43,11 @@ export default function DashboardPage() {
   const [managers, setManagers] = useState<Record<string, Manager>>({});
   const [loading, setLoading] = useState(true);
 
-  const [periodo, setPeriodo] = useState('15dias');
-  const [paisFiltro, setPaisFiltro] = useState('todos');
-  const [ownerFiltro, setOwnerFiltro] = useState('todos');
+  const [periodo, setPeriodo] = useVista('dashboard.periodo', '15dias');
+  const [paisFiltro, setPaisFiltro] = useVista('dashboard.pais', 'todos');
+  const [ownerFiltro, setOwnerFiltro] = useVista('dashboard.owner', 'todos');
+  /** Alcance ya aplicado al filtro de responsable: al volver no se pisa lo elegido. */
+  const [alcanceAplicado, setAlcanceAplicado] = useVista<string | null>('dashboard.alcance', null);
   const { scope } = useScope();
 
   const [contactoSeleccionado, setContactoSeleccionado] = useState<Contacto | null>(null);
@@ -144,8 +147,10 @@ export default function DashboardPage() {
 
   // El selector Mi cartera / Equipo de la barra fija el filtro de responsable
   useEffect(() => {
-    setOwnerFiltro(scope === 'propia' && managerId ? managerId : 'todos');
-  }, [scope, managerId]);
+    if (!managerId || alcanceAplicado === scope) return;
+    setAlcanceAplicado(scope);
+    setOwnerFiltro(scope === 'propia' ? managerId : 'todos');
+  }, [scope, managerId, alcanceAplicado, setAlcanceAplicado, setOwnerFiltro]);
 
   /**
    * Check de la agenda semanal: deja registrada la actividad con el medio elegido
