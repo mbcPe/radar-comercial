@@ -40,7 +40,8 @@ type Valor = string | number | null;
 type Sentencia = { sql: string; params: Valor[] };
 
 function columnasDe(tabla: string) {
-  const cols = ESQUEMA[tabla];
+  // Solo texto: una lista (["managers"]) pasaría por la tabla y saltaría el bloqueo de usuarios de /api/db
+  const cols = typeof tabla === 'string' && Object.hasOwn(ESQUEMA, tabla) ? ESQUEMA[tabla] : undefined;
   if (!cols) throw new ConsultaInvalida(`Tabla desconocida: ${tabla}`);
   return cols;
 }
@@ -88,6 +89,8 @@ function donde(tabla: string, filtros: Filtro[] = []): Sentencia {
 }
 
 export function construirSelect(p: Peticion): Sentencia {
+  // El nombre de la tabla va dentro del SQL: se valida aunque se pida '*' sin filtros
+  columnasDe(p.tabla);
   const cols =
     !p.columnas || p.columnas.trim() === '*'
       ? '*'
