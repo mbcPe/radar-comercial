@@ -89,10 +89,13 @@ export default function AgendaView({
   onDescartar,
   onAgregarTelefono,
   ultimas = {},
+  pie,
 }: {
   contactos: Contacto[];
   /** Última actividad por contacto_id, para el tema sugerido. */
   ultimas?: Record<string, UltimaActividad>;
+  /** Lo que va debajo de la lista (no aparece en modo enfoque). */
+  pie?: React.ReactNode;
   managers: Record<string, Manager>;
   /** Registro rápido, sin detalle. */
   onMarcarContactado?: (c: Contacto, medio: string) => Promise<void>;
@@ -781,6 +784,8 @@ export default function AgendaView({
           })}
         </div>
       )}
+
+      {pie}
     </div>
   );
 }

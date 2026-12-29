@@ -36,7 +36,14 @@
     // Remitente del correo semanal (Cloudflare Email Sending). Vacío = no envía.
     "RESUMEN_DESDE": "alertas@mbc-latam.com",
     // Piloto: si se llena, todos los correos van solo a esta dirección
-    "RESUMEN_SOLO_A": ""
+    "RESUMEN_SOLO_A": "",
+    // "Conectar mi correo" (Outlook, solo lectura). Id. de directorio (tenant, en
+    // formato GUID) e id. de la aplicación registrada en Microsoft Entra. Vacíos =
+    // apagado. Además se necesitan dos secretos (nunca aquí):
+    // `npx wrangler secret put MS_CLIENT_SECRET` y `npx wrangler secret put CORREO_CLAVE`
+    // (CORREO_CLAVE = 32 bytes en base64: `openssl rand -base64 32`).
+    "MS_TENANT_ID": "",
+    "MS_CLIENT_ID": ""
   },
   // Correo de los lunes a las 08:00 de Lima (13:00 UTC). Sin RESUMEN_DESDE no envía.
   // OJO: en Cloudflare 1 = DOMINGO; usar siempre nombres (MON, TUE...).

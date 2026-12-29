@@ -11,6 +11,8 @@ import ModalRegistrarAccion from '@/components/ModalRegistrarAccion';
 import ModalEditarContacto from '@/components/ModalEditarContacto';
 import { CARTERA_CAMBIO, hoyISO, sugerirProximo, sumarDias } from '@/lib/cartera';
 import AgendaView from '@/components/agenda/AgendaView';
+import TarjetaCorreo from '@/components/correo/TarjetaCorreo';
+import { MODO_D1, MODO_DEMO } from '@/lib/modoDemo';
 import type { UltimaActividad } from '@/lib/tema';
 import type { Contacto, Manager } from '@/components/dashboard/DashboardView';
 
@@ -185,6 +187,15 @@ export default function AgendaPage() {
         onDescartar={descartar}
         onAgregarTelefono={(c) => setEditandoId(c.id)}
         ultimas={ultimas}
+        pie={
+          // El correo vive en D1: la versión Supabase no lo tiene
+          (MODO_D1 || MODO_DEMO) && (
+            <TarjetaCorreo
+              contactos={contactos}
+              onRegistrarAccion={(c) => setSeleccionado({ c, medio: 'Email' })}
+            />
+          )
+        }
       />
 
       {seleccionado && managerId && (
