@@ -10,6 +10,7 @@ import DashboardView, {
   type Manager,
   type Proyecto,
 } from '@/components/dashboard/DashboardView';
+import { aISO, hoyISO, leerFecha, sumarDias } from '@/lib/cartera';
 import { MODO_DEMO } from '@/lib/modoDemo';
 import { useScope } from '@/lib/viewScope';
 import { ACTIVIDADES, CONTACTOS, MANAGERS, PROYECTOS, USUARIO_DEMO } from '@/lib/demoData';
@@ -17,18 +18,19 @@ import { ACTIVIDADES, CONTACTOS, MANAGERS, PROYECTOS, USUARIO_DEMO } from '@/lib
 /** Cadencia de contacto por prioridad, igual que en ModalRegistrarAccion. */
 const DIAS_POR_PRIORIDAD: Record<string, number> = { P1: 30, P2: 60, P3: 75 };
 
+/** Primer día del período (AAAA-MM-DD), como se guardan las fechas. "7 días" incluye hoy. */
 function getFechaInicio(per: string): string {
   const hoy = new Date();
   switch (per) {
     case '7dias':
-      return new Date(hoy.getTime() - 7 * 86400000).toISOString();
+      return sumarDias(-6);
     case 'mes':
-      return new Date(hoy.getFullYear(), hoy.getMonth(), 1).toISOString();
+      return aISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
     case 'mesanterior':
-      return new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1).toISOString();
+      return aISO(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1));
     case '15dias':
     default:
-      return new Date(hoy.getTime() - 15 * 86400000).toISOString();
+      return sumarDias(-14);
   }
 }
 
@@ -54,14 +56,14 @@ export default function DashboardPage() {
 
   async function loadData() {
     if (MODO_DEMO) {
-      const desde = new Date(getFechaInicio(periodo)).getTime();
+      const desde = leerFecha(getFechaInicio(periodo))!;
       const inicioMesDemo = new Date();
       inicioMesDemo.setDate(1);
       inicioMesDemo.setHours(0, 0, 0, 0);
       setContactos(CONTACTOS);
       setActividades(ACTIVIDADES);
-      setActividadesPeriodo(ACTIVIDADES.filter((a) => new Date(a.fecha).getTime() >= desde));
-      setProyectos(PROYECTOS.filter((p) => new Date(p.fecha_cierre) >= inicioMesDemo));
+      setActividadesPeriodo(ACTIVIDADES.filter((a) => (leerFecha(a.fecha) ?? 0) >= desde));
+      setProyectos(PROYECTOS.filter((p) => (leerFecha(p.fecha_cierre) ?? 0) >= inicioMesDemo));
       return;
     }
 
@@ -85,7 +87,7 @@ export default function DashboardPage() {
     const { data: historicoData } = await supabase
       .from('actividades')
       .select('id, fecha, tipo, contacto_id, autor_id')
-      .gte('fecha', hace6Meses.toISOString());
+      .gte('fecha', aISO(hace6Meses));
     setActividades(historicoData || []);
 
     const inicioMes = new Date();
@@ -95,7 +97,7 @@ export default function DashboardPage() {
       .from('proyectos')
       .select('id, nombre, monto, fecha_cierre, estado, manager_id')
       .eq('estado', 'ganado')
-      .gte('fecha_cierre', inicioMes.toISOString());
+      .gte('fecha_cierre', aISO(inicioMes));
     setProyectos(proyectosData || []);
   }
 
@@ -160,15 +162,15 @@ export default function DashboardPage() {
     if (!managerId) return;
 
 
-    const hoyISO = new Date().toISOString().slice(0, 10);
+    const hoy = hoyISO();
     const dias = DIAS_POR_PRIORIDAD[c.prioridad] ?? 60;
-    const proximo = new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
+    const proximo = sumarDias(dias);
 
     const { error: errAct } = await supabase.from('actividades').insert({
       contacto_id: c.id,
       autor_id: managerId,
       tipo: medio,
-      fecha: hoyISO,
+      fecha: hoy,
       resultado: `Contacto registrado desde el radar (${medio})`,
     });
     if (errAct) {
@@ -178,7 +180,7 @@ export default function DashboardPage() {
 
     const { error: errCon } = await supabase
       .from('contactos')
-      .update({ last_touch: hoyISO, next_touch: proximo })
+      .update({ last_touch: hoy, next_touch: proximo })
       .eq('id', c.id);
     if (errCon) {
       alert('La actividad quedó registrada, pero no se pudo mover el próximo contacto: ' + errCon.message);

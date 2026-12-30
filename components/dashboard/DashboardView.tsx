@@ -22,7 +22,7 @@ import {
   StackedShare,
   type EstadoCartera,
 } from '@/components/ui/kit';
-import { diasHastaCumple } from '@/lib/cartera';
+import { diasHastaCumple, leerFecha } from '@/lib/cartera';
 
 export type Contacto = {
   id: string;
@@ -194,7 +194,7 @@ export default function DashboardView({
   const inicioMes = new Date();
   inicioMes.setDate(1);
   inicioMes.setHours(0, 0, 0, 0);
-  const actividadesMes = actividades.filter((a) => new Date(a.fecha) >= inicioMes).length;
+  const actividadesMes = actividades.filter((a) => (leerFecha(a.fecha)?.getTime() ?? 0) >= inicioMes.getTime()).length;
 
   // Serie real de los últimos 6 meses (nada simulado)
   const meses: Array<{ label: string; valor: number }> = [];
@@ -202,8 +202,8 @@ export default function DashboardView({
   for (let i = 5; i >= 0; i--) {
     const f = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
     const valor = actividades.filter((a) => {
-      const fa = new Date(a.fecha);
-      return fa.getFullYear() === f.getFullYear() && fa.getMonth() === f.getMonth();
+      const fa = leerFecha(a.fecha);
+      return fa !== null && fa.getFullYear() === f.getFullYear() && fa.getMonth() === f.getMonth();
     }).length;
     meses.push({ label: f.toLocaleDateString('es', { month: 'short' }), valor });
   }

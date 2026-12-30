@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import { hoyISO } from '@/lib/cartera';
 import Ventana from '@/components/ui/Ventana';
 
 type Props = {
@@ -27,7 +28,7 @@ export default function ModalProyecto({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyISO();
 
   const [form, setForm] = useState({
     nombre: contactoOportunidad || '',

@@ -345,3 +345,9 @@ D1 admite 100 parámetros por consulta. Actividades y Línea de tiempo filtraban
 fallaban con carteras de más de 100 y mostraban "0", como si no hubiera historial. Ahora `lib/servidor/sql.ts` envía la lista
 como un solo parámetro JSON (`json_each`), y `components/ui/ErrorCarga.tsx` avisa y permite reintentar si una lectura falla.
 Probado en D1 local con 328 contactos ficticios. Pendiente: otras pantallas aún ignoran el `error` de sus consultas.
+
+## Fechas un día antes (2026-12-30)
+`new Date('AAAA-MM-DD')` se lee en UTC y en Lima cae el día anterior. Línea de tiempo y Ganados mostraban un día menos, y el
+Dashboard omitía lo registrado el día 1 del mes. Además, desde las 19:00 el check del Dashboard guardaba la fecha de mañana, y
+Pausar y Proyecto ganado la proponían. Todo pasa ahora por `lib/cartera.ts` (`leerFecha`, `hoyISO`, `aISO`, `sumarDias`).
+Lo ya guardado de noche con la fecha adelantada no se corrigió.

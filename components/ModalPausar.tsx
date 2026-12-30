@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import { aISO } from '@/lib/cartera';
 import Ventana from '@/components/ui/Ventana';
 
 type Props = {
@@ -19,7 +20,7 @@ export default function ModalPausar({ contactoId, contactoNombre, onClose, onSav
   // Por defecto, reactivar en 2 meses
   const en2meses = new Date();
   en2meses.setMonth(en2meses.getMonth() + 2);
-  const fechaSugerida = en2meses.toISOString().slice(0, 10);
+  const fechaSugerida = aISO(en2meses);
 
   const [pausaHasta, setPausaHasta] = useState(fechaSugerida);
   const [motivo, setMotivo] = useState('');

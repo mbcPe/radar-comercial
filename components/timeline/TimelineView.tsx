@@ -7,6 +7,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { diasHasta, formatearFecha, leerFecha } from '@/lib/cartera';
 import { useVista } from '@/lib/historial';
 import Link from 'next/link';
 import type { Actividad, Contacto, Manager } from '@/components/dashboard/DashboardView';
@@ -77,11 +78,16 @@ function IconoTipo({ tipo, size = 34 }: { tipo: string; size?: number }) {
 /* ---------- Utilidades ---------- */
 
 function fechaCorta(f: string) {
-  return new Date(f).toLocaleDateString('es', { day: '2-digit', month: 'short', year: '2-digit' });
+  return formatearFecha(f, { day: '2-digit', month: 'short', year: '2-digit' });
+}
+
+/** Día local de la actividad: new Date('AAAA-MM-DD') es UTC y en Lima cae un día antes. */
+function tiempo(f: string): number {
+  return leerFecha(f)?.getTime() ?? 0;
 }
 
 function hace(f: string): string {
-  const d = Math.round((Date.now() - new Date(f).getTime()) / 86400000);
+  const d = -(diasHasta(f) ?? 0);
   if (d < 0) return `en ${Math.abs(d)} d`;
   if (d === 0) return 'hoy';
   if (d === 1) return 'ayer';
@@ -103,7 +109,7 @@ function calcularEje(actividades: Actividad[]) {
   const SEPARACION_MINIMA = 34; // para que dos íconos contiguos no se pisen
   const PX_POR_DIA = 5;
 
-  const tiempos = actividades.map((a) => new Date(a.fecha).getTime());
+  const tiempos = actividades.map((a) => tiempo(a.fecha));
   const maxT = Math.max(...tiempos);
   const minT = Math.min(...tiempos);
   const dias = Math.max(1, (maxT - minT) / 86400000);
@@ -226,14 +232,14 @@ export default function TimelineView({
         const g = acc.get(clave)!;
         g.actividades.push(a);
         if (!g.autores.includes(a.autor_id)) g.autores.push(a.autor_id);
-        g.ultima = Math.max(g.ultima, new Date(a.fecha).getTime());
+        g.ultima = Math.max(g.ultima, tiempo(a.fecha));
       });
 
     return [...acc.values()]
       .map((g) => {
-        g.actividades.sort((x, y) => new Date(y.fecha).getTime() - new Date(x.fecha).getTime());
+        g.actividades.sort((x, y) => tiempo(y.fecha) - tiempo(x.fecha));
         const autoresRecientes = new Set(
-          g.actividades.filter((a) => new Date(a.fecha).getTime() >= hace60).map((a) => a.autor_id)
+          g.actividades.filter((a) => tiempo(a.fecha) >= hace60).map((a) => a.autor_id)
         );
         g.colision = autoresRecientes.size > 1;
         return g;

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import { formatearFecha } from '@/lib/cartera';
 import { MODO_DEMO } from '@/lib/modoDemo';
 import { CONTACTOS, PROYECTOS } from '@/lib/demoData';
 
@@ -29,10 +30,6 @@ function formatearMonto(n: number): string {
   if (n === 0) return '$0';
   if (n >= 1000000) return '$' + (n / 1000000).toFixed(1) + 'M';
   return '$' + (n / 1000).toFixed(0) + 'K';
-}
-
-function formatearFecha(fecha: string): string {
-  return new Date(fecha).toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export default function Ganados() {
