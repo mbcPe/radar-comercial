@@ -9,6 +9,7 @@ import { MODO_DEMO } from '@/lib/modoDemo';
 import { ACTIVIDADES, CONTACTOS, MANAGERS_LISTA, USUARIO_DEMO } from '@/lib/demoData';
 import ModalRegistrarAccion, { TIPOS_ACCION, type ActividadEditable } from '@/components/ModalRegistrarAccion';
 import { formatearFecha, leerFecha } from '@/lib/cartera';
+import ErrorCarga from '@/components/ui/ErrorCarga';
 
 type Actividad = {
   id: string;
@@ -75,9 +76,16 @@ export default function ActividadesPage() {
   const [esAdmin, setEsAdmin] = useState(false);
   const [editando, setEditando] = useState<ActividadEditable | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
+    // Un fallo no debe verse como "no hay actividades"
+    function fallo(mensaje: string) {
+      setErrorCarga(mensaje);
+      setLoading(false);
+    }
+
     async function loadData() {
       if (MODO_DEMO) {
         const propios =
@@ -106,16 +114,13 @@ export default function ActividadesPage() {
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (!authUser) return;
 
-      const { data: meData } = await supabase
+      const { data: meData, error: errorMe } = await supabase
         .from('managers')
         .select('id, es_admin')
         .eq('email', authUser.email)
         .single();
 
-      if (!meData) {
-        setLoading(false);
-        return;
-      }
+      if (errorMe || !meData) return fallo(errorMe?.message ?? 'No encontramos tu usuario.');
       setManagerId(meData.id);
       setEsAdmin(Boolean(meData.es_admin));
 
@@ -129,7 +134,8 @@ export default function ActividadesPage() {
         queryContactos = queryContactos.eq('manager_id', meData.id);
       }
     
-    const { data: contactosData } = await queryContactos;
+    const { data: contactosData, error: errorContactos } = await queryContactos;
+      if (errorContactos) return fallo(errorContactos.message);
 
       const contactosArr = contactosData || [];
       const mapContactos: Record<string, Contacto> = {};
@@ -137,17 +143,20 @@ export default function ActividadesPage() {
       setContactos(mapContactos);
 
       if (contactosArr.length === 0) {
+        setErrorCarga(null);
         setLoading(false);
         return;
       }
 
       // Cargar actividades de esos contactos
       const contactoIds = contactosArr.map(c => c.id);
-      const { data: actividadesData } = await supabase
+      const { data: actividadesData, error: errorActividades } = await supabase
         .from('actividades')
         .select('*')
         .in('contacto_id', contactoIds)
         .order('fecha', { ascending: false });
+
+      if (errorActividades) return fallo(errorActividades.message);
 
       const actsArr = actividadesData || [];
       setActividades(actsArr);
@@ -165,6 +174,7 @@ export default function ActividadesPage() {
         setAutores(mapAutores);
       }
 
+      setErrorCarga(null);
       setLoading(false);
     }
     loadData();
@@ -172,6 +182,20 @@ export default function ActividadesPage() {
 
   if (loading) {
     return <div className="p-6 text-tinta text-sm">Cargando actividades...</div>;
+  }
+
+  if (errorCarga) {
+    return (
+      <ErrorCarga
+        titulo="No pudimos cargar las actividades"
+        detalle={errorCarga}
+        onReintentar={() => {
+          setErrorCarga(null);
+          setLoading(true);
+          setRecarga((n) => n + 1);
+        }}
+      />
+    );
   }
 
   // Aplicar filtros

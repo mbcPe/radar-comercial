@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import { useScope } from '@/lib/viewScope';
 import TimelineView from '@/components/timeline/TimelineView';
+import ErrorCarga from '@/components/ui/ErrorCarga';
 import { MODO_DEMO } from '@/lib/modoDemo';
 import { ACTIVIDADES, CONTACTOS, MANAGERS, USUARIO_DEMO } from '@/lib/demoData';
 import type { Actividad, Contacto, Manager } from '@/components/dashboard/DashboardView';
@@ -15,10 +16,19 @@ export default function LineaTiempoPage() {
   const [actividades, setActividades] = useState<Actividad[]>([]);
   const [managers, setManagers] = useState<Record<string, Manager>>({});
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
+    // Un fallo no debe verse como "sin interacciones"
+    function fallo(mensaje: string) {
+      setErrorCarga(mensaje);
+      setLoading(false);
+    }
+
     async function load() {
       setLoading(true);
+      setErrorCarga(null);
 
       if (MODO_DEMO) {
         const propios =
@@ -38,11 +48,12 @@ export default function LineaTiempoPage() {
       } = await supabase.auth.getUser();
       if (!authUser) return;
 
-      const { data: me } = await supabase
+      const { data: me, error: errorMe } = await supabase
         .from('managers')
         .select('id')
         .eq('email', authUser.email)
         .single();
+      if (errorMe || !me) return fallo(errorMe?.message ?? 'No encontramos tu usuario.');
 
       let q = supabase
         .from('contactos')
@@ -52,14 +63,15 @@ export default function LineaTiempoPage() {
         .neq('archivado', true);
       // La vista compartida existe para ver la historia completa, pero respetamos
       // el alcance elegido en la barra superior.
-      if (scope === 'propia' && me) q = q.eq('manager_id', me.id);
+      if (scope === 'propia') q = q.eq('manager_id', me.id);
 
-      const { data: cs } = await q;
+      const { data: cs, error: errorContactos } = await q;
+      if (errorContactos) return fallo(errorContactos.message);
       const lista = cs || [];
       setContactos(lista);
 
       if (lista.length > 0) {
-        const { data: acts } = await supabase
+        const { data: acts, error: errorActividades } = await supabase
           .from('actividades')
           .select('id, fecha, tipo, contacto_id, autor_id, resultado, proximos_pasos')
           .in(
@@ -67,6 +79,7 @@ export default function LineaTiempoPage() {
             lista.map((c) => c.id)
           )
           .order('fecha', { ascending: false });
+        if (errorActividades) return fallo(errorActividades.message);
         setActividades(acts || []);
       } else {
         setActividades([]);
@@ -82,7 +95,7 @@ export default function LineaTiempoPage() {
       setLoading(false);
     }
     load();
-  }, [supabase, scope]);
+  }, [supabase, scope, recarga]);
 
   if (loading) {
     return (
@@ -90,6 +103,16 @@ export default function LineaTiempoPage() {
         <span className="h-2 w-2 animate-pulse rounded-full bg-acento" />
         Cargando historia de relaciones…
       </div>
+    );
+  }
+
+  if (errorCarga) {
+    return (
+      <ErrorCarga
+        titulo="No pudimos cargar la línea de tiempo"
+        detalle={errorCarga}
+        onReintentar={() => setRecarga((n) => n + 1)}
+      />
     );
   }
 

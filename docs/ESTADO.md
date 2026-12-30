@@ -339,3 +339,9 @@ Pendiente: (1) Permisos sobre contactos: cualquiera con acceso puede editar los 
 algo escrito, pregunta antes de salir. Entrar por el menú empieza sin filtros. "← Volver" de la ficha regresa a donde se estaba.
 OJO: Next monta la pantalla anterior dentro del mismo evento `popstate`; por eso existe la marca `atendidas`.
 No cubre: cerrar la pestaña o recargar con un formulario a medias.
+
+## Listas de más de 100 (2026-12-29)
+D1 admite 100 parámetros por consulta. Actividades y Línea de tiempo filtraban por la lista completa de contactos (`.in(...)`),
+fallaban con carteras de más de 100 y mostraban "0", como si no hubiera historial. Ahora `lib/servidor/sql.ts` envía la lista
+como un solo parámetro JSON (`json_each`), y `components/ui/ErrorCarga.tsx` avisa y permite reintentar si una lectura falla.
+Probado en D1 local con 328 contactos ficticios. Pendiente: otras pantallas aún ignoran el `error` de sus consultas.

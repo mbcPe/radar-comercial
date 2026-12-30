@@ -74,8 +74,10 @@ function donde(tabla: string, filtros: Filtro[] = []): Sentencia {
         partes.push('0 = 1');
         continue;
       }
-      partes.push(`${c} IN (${lista.map(() => '?').join(', ')})`);
-      params.push(...lista.map(aValor));
+      // La lista va como un solo parámetro JSON: D1 admite 100 parámetros por consulta
+      // y una cartera grande los supera ("too many SQL variables")
+      partes.push(`${c} IN (SELECT value FROM json_each(?))`);
+      params.push(JSON.stringify(lista.map(aValor)));
     } else if (valor === null && (op === 'eq' || op === 'neq')) {
       partes.push(`${c} IS ${op === 'eq' ? '' : 'NOT '}NULL`);
     } else {
